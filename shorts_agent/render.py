@@ -13,6 +13,9 @@ def make_scene_clip(cfg: Config, source: Path | None, duration: float, out: Path
     vf = (f"scale={cfg.width}:{cfg.height}:force_original_aspect_ratio=increase,"
           f"crop={cfg.width}:{cfg.height},fps={cfg.fps},setsar=1,"
           f"eq=brightness=-0.06:saturation=1.05")  # slightly darker so captions pop
+    if source and source.exists() and source.suffix.lower() in (".jpg", ".jpeg", ".png"):
+        _picture_clip(cfg, source, duration, out)
+        return
     if source and source.exists():
         inputs = ["-stream_loop", "-1", "-i", str(source)]
     else:
@@ -20,6 +23,21 @@ def make_scene_clip(cfg: Config, source: Path | None, duration: float, out: Path
         inputs = ["-f", "lavfi", "-i",
                   f"gradients=s={cfg.width}x{cfg.height}:r={cfg.fps}:c0={c0}:c1={c1}:speed=0.015"]
     run(["ffmpeg", "-y", *inputs, "-t", f"{duration:.3f}", "-vf", vf, "-an",
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p", str(out)])
+
+
+def _picture_clip(cfg: Config, picture: Path, duration: float, out: Path):
+    """Bring a still illustration to life: slow zoom + drift (Ken Burns effect)."""
+    frames = max(int(duration * cfg.fps), 1)
+    w, h = cfg.width, cfg.height
+    zoom_in = random.random() < 0.6
+    z = f"1+0.18*on/{frames}" if zoom_in else f"1.18-0.18*on/{frames}"
+    drift = random.choice(["0", f"(iw-iw/zoom)*on/{frames}", f"(iw-iw/zoom)*(1-on/{frames})"])
+    x = f"iw/2-(iw/zoom/2)" if drift == "0" else drift
+    vf = (f"scale={w * 2}:{h * 2}:force_original_aspect_ratio=increase,crop={w * 2}:{h * 2},"
+          f"zoompan=z='{z}':x='{x}':y='ih/2-(ih/zoom/2)':d={frames}:s={w}x{h}:fps={cfg.fps},"
+          f"setsar=1,eq=saturation=1.1")
+    run(["ffmpeg", "-y", "-i", str(picture), "-vf", vf, "-frames:v", str(frames), "-an",
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p", str(out)])
 
 
