@@ -92,8 +92,8 @@ Return ONLY this JSON:
 
 VISUAL_HINTS = {
     "cartoon": ("1-3 simple English nouns that a library of CARTOON ILLUSTRATIONS will have\n"
-                "  (e.g. \"pyramid\", \"pharaoh\", \"viking ship\", \"knight castle\", \"roman soldier\").\n"
-                "  Tone: warm, playful storyteller, like a good animated history show for the whole family."),
+                "  (e.g. \"pyramid\", \"robot\", \"brain\", \"light bulb\", \"viking ship\").\n"
+                "  Tone: warm, playful storyteller, like a good animated show for the whole family."),
     "stock": ("2-4 concrete visual English words that a stock footage site will have\n"
               "  (e.g. \"foggy forest path\", \"old library books\")."),
 }
@@ -124,14 +124,15 @@ def _problems(script: dict) -> list[str]:
     return issues
 
 
-def write_script(cfg: Config, past_topics: list[str], forced_topic: str | None = None) -> dict:
+def write_script(cfg: Config, past_topics: list[str], forced_topic: str | None = None,
+                 niche: str | None = None, visual_style: str | None = None) -> dict:
     client, model = _client(cfg)
     history = "\n".join(f"- {t}" for t in past_topics[-60:]) or "- (none yet)"
     topic_line = (f"The topic for this video is: {forced_topic}" if forced_topic
                   else "Choose the topic yourself: pick something surprising and broadly appealing.")
-    visual_hint = VISUAL_HINTS.get(cfg.visual_style, VISUAL_HINTS["stock"])
+    visual_hint = VISUAL_HINTS.get(visual_style or cfg.visual_style, VISUAL_HINTS["stock"])
     messages = [{"role": "user", "content": PROMPT.format(
-        niche=cfg.niche, language=cfg.language, history=history, topic_line=topic_line,
+        niche=niche or cfg.niche, language=cfg.language, history=history, topic_line=topic_line,
         visual_hint=visual_hint)}]
 
     for attempt in range(3):
@@ -152,3 +153,95 @@ def write_script(cfg: Config, past_topics: list[str], forced_topic: str | None =
                      {"role": "user", "content": "Fix these problems and return the full JSON again: "
                                                  + " ".join(issues)}]
     raise RuntimeError("Could not get a valid script after 3 attempts")
+
+
+SERIES_PROMPT = """Create a short ORIGINAL animated story for the whole family, told in 3 parts.
+Each part is a separate YouTube Short of about 40-50 seconds. Language: {language}.
+
+Stories already told on the channel (make something different):
+{history}
+
+Rules:
+- One lovable main hero: an animal or a simple creature (for example a fox, an owl, a turtle,
+  a robot, a dragon). No existing characters, brands or real people.
+- Part 1 introduces the hero and the problem and ends on a cliffhanger.
+  Part 2 makes things harder and ends on a cliffhanger.
+  Part 3 resolves the story warmly, with a gentle lesson, and ends with a short question
+  to the viewer.
+- Each part: 5 to 7 scenes, 100 to 130 words of narration in total. Part 2 and 3 start with
+  one short sentence reminding what happened before.
+- Simple spoken language, short sentences, no emojis.
+- hero_query: 1-2 English words to find cartoon illustrations of the hero (e.g. "fox").
+- For every scene, query = 1-3 simple English nouns for a CARTOON ILLUSTRATION library, starting
+  with the hero word when the hero is in the scene (e.g. "fox forest", "fox river", "owl night").
+- series_title: max 45 characters.
+
+Return ONLY this JSON:
+{{
+  "series_title": "...",
+  "hero_query": "...",
+  "description": "2 sentences about the story + 3-5 hashtags",
+  "tags": ["8-12 short tags"],
+  "parts": [
+    {{"scenes": [{{"text": "...", "query": "..."}}]}},
+    {{"scenes": [...]}},
+    {{"scenes": [...]}}
+  ]
+}}"""
+
+
+def _series_problems(series: dict) -> list[str]:
+    issues = []
+    parts = series.get("parts") or []
+    if len(parts) != 3:
+        return [f"There must be exactly 3 parts (you gave {len(parts)})."]
+    if not series.get("series_title"):
+        issues.append("series_title is missing.")
+    for n, part in enumerate(parts, 1):
+        scenes = part.get("scenes") or []
+        words = sum(len(s.get("text", "").split()) for s in scenes)
+        if not 4 <= len(scenes) <= 8:
+            issues.append(f"Part {n}: use 5-7 scenes (you used {len(scenes)}).")
+        if not 75 <= words <= 160:
+            issues.append(f"Part {n}: narration must be 100-130 words (you wrote {words}).")
+        if any(not s.get("text") or not s.get("query") for s in scenes):
+            issues.append(f"Part {n}: every scene needs 'text' and 'query'.")
+    return issues
+
+
+def write_series(cfg: Config, past_series: list[str]) -> dict:
+    """Write a 3-part cartoon story; returns three ready scripts in 'parts'."""
+    client, model = _client(cfg)
+    history = "\n".join(f"- {t}" for t in past_series[-30:]) or "- (none yet)"
+    messages = [{"role": "user", "content": SERIES_PROMPT.format(
+        language=cfg.language, history=history)}]
+    for attempt in range(3):
+        models = [model] + [m for m in FALLBACK_MODELS.get(cfg.llm_provider, []) if m != model]
+        raw = _chat(client, models, [{"role": "system", "content": SYSTEM}, *messages])
+        raw = re.sub(r"<think>.*?</think>", "", raw, flags=re.DOTALL)
+        try:
+            series = _extract_json(raw)
+            issues = _series_problems(series)
+        except (ValueError, json.JSONDecodeError) as e:
+            series, issues = None, [f"Invalid JSON: {e}"]
+        if not issues:
+            break
+        print(f"  ↻ story revision {attempt + 1}: {' '.join(issues)}")
+        messages += [{"role": "assistant", "content": raw},
+                     {"role": "user", "content": "Fix these problems and return the full JSON again: "
+                                                 + " ".join(issues)}]
+    else:
+        raise RuntimeError("Could not get a valid story after 3 attempts")
+
+    title = series["series_title"].strip()[:45]
+    scripts = []
+    for n, part in enumerate(series["parts"], 1):
+        scripts.append({
+            "topic": f"Story: {title} (part {n}/3)",
+            "title": f"{title} | Part {n}/3 #Shorts",
+            "description": f"Part {n} of 3. " + series.get("description", ""),
+            "tags": list(series.get("tags", [])) + ["cartoon", "story", "animation"],
+            "scenes": part["scenes"],
+        })
+    return {"series_title": title, "hero_query": series.get("hero_query", ""),
+            "parts": scripts}
