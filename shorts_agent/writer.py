@@ -1,8 +1,9 @@
 """Step 1 — the 'brain': an LLM picks a topic and writes the Short."""
 import json
 import re
+import time
 
-from openai import OpenAI
+from openai import APIConnectionError, APIStatusError, OpenAI
 
 from .config import Config
 
@@ -25,7 +26,34 @@ def _client(cfg: Config) -> tuple[OpenAI, str]:
     if not api_key:
         raise RuntimeError("Set LLM_API_KEY in .env (free key from console.groq.com/keys "
                            "or aistudio.google.com/apikey)")
-    return OpenAI(base_url=base_url, api_key=api_key), (cfg.llm_model or model)
+    return OpenAI(base_url=base_url, api_key=api_key, max_retries=4, timeout=120), \
+        (cfg.llm_model or model)
+
+
+# If the main model is overloaded (429/5xx), try these before giving up.
+FALLBACK_MODELS = {"gemini": ["gemini-flash-lite-latest", "gemini-pro-latest"],
+                   "groq": ["llama-3.3-70b-versatile"]}
+
+
+def _chat(client: OpenAI, models: list[str], messages: list[dict]) -> str:
+    last_error = None
+    for model in models:
+        for attempt in range(3):
+            try:
+                resp = client.chat.completions.create(model=model, temperature=0.9,
+                                                      messages=messages)
+                return resp.choices[0].message.content or ""
+            except (APIStatusError, APIConnectionError) as e:
+                status = getattr(e, "status_code", None)
+                if status == 404 and model != models[0]:
+                    break  # this fallback model does not exist: try the next one
+                if status is not None and status not in (429, 500, 502, 503, 504):
+                    raise  # wrong key, bad request, etc.: retrying will not help
+                last_error = e
+                wait = 20 * (attempt + 1)
+                print(f"  ! {model} unavailable ({status or 'connection'}), retry in {wait}s")
+                time.sleep(wait)
+    raise RuntimeError(f"All models are unavailable right now: {last_error}")
 
 SYSTEM = """You are the head writer of a faceless YouTube Shorts channel.
 You write tight, accurate, gripping 45-55 second scripts that are read aloud by a narrator
@@ -96,10 +124,8 @@ def write_script(cfg: Config, past_topics: list[str], forced_topic: str | None =
         niche=cfg.niche, language=cfg.language, history=history, topic_line=topic_line)}]
 
     for attempt in range(3):
-        resp = client.chat.completions.create(
-            model=model, temperature=0.9,
-            messages=[{"role": "system", "content": SYSTEM}, *messages])
-        raw = resp.choices[0].message.content or ""
+        models = [model] + [m for m in FALLBACK_MODELS.get(cfg.llm_provider, []) if m != model]
+        raw = _chat(client, models, [{"role": "system", "content": SYSTEM}, *messages])
         raw = re.sub(r"<think>.*?</think>", "", raw, flags=re.DOTALL)  # reasoning models
         try:
             script = _extract_json(raw)
