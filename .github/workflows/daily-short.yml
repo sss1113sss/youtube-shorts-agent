@@ -9,6 +9,10 @@ on:
       topic:
         description: "Optional topic (leave empty to let the agent choose)"
         required: false
+      preview:
+        description: "Preview only: make the video but do NOT upload it to YouTube"
+        type: boolean
+        default: false
 
 permissions:
   contents: write   # to commit data/history.json
@@ -54,15 +58,18 @@ jobs:
           SUBSCRIBER_GOAL: ${{ vars.SUBSCRIBER_GOAL || '0' }}   # 0 = no limit
           PRIVACY_STATUS: ${{ vars.PRIVACY_STATUS || 'public' }}
           TOPIC: ${{ github.event.inputs.topic }}
+          PREVIEW: ${{ github.event.inputs.preview }}
         run: |
+          ARGS=""
+          if [ "$PREVIEW" = "true" ]; then ARGS="--no-upload"; fi
           if [ -n "$TOPIC" ]; then
-            python main.py --topic "$TOPIC"
+            python main.py $ARGS --topic "$TOPIC"
           else
-            python main.py
+            python main.py $ARGS
           fi
 
       - name: Save history
-        if: success()
+        if: success() && github.event.inputs.preview != 'true'
         run: |
           git config user.name "shorts-agent"
           git config user.email "shorts-agent@users.noreply.github.com"
