@@ -72,10 +72,10 @@ def make_short(cfg: Config, history: list[dict], topic: str | None, script_file:
     for i, (scene, (wav, dur, words)) in enumerate(zip(script["scenes"], narration)):
         print(f"🎞  Scene {i + 1}/{len(script['scenes'])}: {scene['query']}")
         all_words += [[s + t0, e + t0, w] for s, e, w in words]
-        src = workdir / f"stock_{i}.mp4"
-        if not fetch_clip(scene["query"], cfg.pexels_api_key, src, used, dur):
-            print("   (no stock clip, using gradient background)")
-            src = None
+        src = fetch_clip(scene["query"], cfg.pexels_api_key, workdir, i, used, dur,
+                         style=cfg.visual_style)
+        if not src:
+            print("   (no visual found, using gradient background)")
         clip = workdir / f"scene_{i}.mp4"
         make_scene_clip(cfg, src, dur, clip)
         clips.append(clip)
