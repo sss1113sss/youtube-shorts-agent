@@ -18,9 +18,12 @@ class Config:
     # --- Content ---
     niche: str = field(default_factory=lambda: _env(
         "CHANNEL_NICHE",
-        "Philosophy in 60 seconds: famous thought experiments, paradoxes, "
-        "and big ideas of great philosophers, explained simply for curious people",
+        "History in cartoons: short, fun and accurate stories about ancient civilizations, "
+        "famous inventions, legendary explorers and turning points of world history, "
+        "told like a friendly storyteller for curious kids and adults",
     ))
+    # cartoon = illustrations + animation clips with camera motion; stock = real footage
+    visual_style: str = field(default_factory=lambda: _env("VISUAL_STYLE", "cartoon").lower())
     language: str = field(default_factory=lambda: _env("VIDEO_LANGUAGE", "English"))
     # LLM provider: groq (free) | gemini (free) | ollama (local, free) | openai | custom
     llm_provider: str = field(default_factory=lambda: _env("LLM_PROVIDER", "gemini").lower())
