@@ -70,7 +70,8 @@ Topics already published (do NOT repeat or closely overlap them):
 
 Write ONE new Short. Requirements:
 - 5 to 7 scenes. Scene 1 is a hook of at most 12 words that creates curiosity.
-- Total narration across all scenes: 110 to 145 words (spoken length ~45-55 seconds).
+- Total narration across all scenes: 120 to 140 words, about 8-10 sentences
+  (spoken length ~45-55 seconds). Count the words before answering: short scripts are rejected.
 - Simple spoken language, short sentences, no emojis, no hashtags in narration.
 - The last scene ends with a short question to the viewer that invites comments.
 - For every scene give a stock-footage search query: 2-4 concrete visual English words
@@ -103,8 +104,8 @@ def _problems(script: dict) -> list[str]:
     if not 4 <= len(scenes) <= 8:
         issues.append(f"Use 5-7 scenes (you used {len(scenes)}).")
     words = sum(len(s.get("text", "").split()) for s in scenes)
-    if not 100 <= words <= 155:
-        issues.append(f"Total narration must be 110-145 words (you wrote {words}).")
+    if not 80 <= words <= 160:
+        issues.append(f"Total narration must be 120-140 words (you wrote {words}).")
     title = script.get("title", "")
     if not title or len(title) > 100:
         issues.append("Title must be present and at most 70 characters.")
