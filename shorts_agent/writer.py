@@ -57,7 +57,7 @@ def _chat(client: OpenAI, models: list[str], messages: list[dict]) -> str:
 
 SYSTEM = """You are the head writer of a faceless YouTube Shorts channel.
 You write tight, accurate, gripping 45-55 second scripts that are read aloud by a narrator
-over stock footage. You never invent facts, dates or quotations. If you mention a quote,
+over visuals. You never invent facts, dates or quotations. If you mention a quote,
 use only a famous, well-documented one, otherwise paraphrase. You answer with JSON only."""
 
 PROMPT = """Channel niche: {niche}
@@ -74,8 +74,7 @@ Write ONE new Short. Requirements:
   (spoken length ~45-55 seconds). Count the words before answering: short scripts are rejected.
 - Simple spoken language, short sentences, no emojis, no hashtags in narration.
 - The last scene ends with a short question to the viewer that invites comments.
-- For every scene give a stock-footage search query: 2-4 concrete visual English words
-  that a stock site like Pexels will have (e.g. "foggy forest path", "old library books").
+- For every scene give a visual search query: {visual_hint}
   Never use names of real people in queries.
 - title: max 70 characters, curiosity-driven, no clickbait lies, ends with " #Shorts".
 - description: 2-3 sentences + 3-5 relevant hashtags.
@@ -89,6 +88,15 @@ Return ONLY this JSON:
   "tags": ["..."],
   "scenes": [{{"text": "narration for this scene", "query": "stock footage query"}}]
 }}"""
+
+
+VISUAL_HINTS = {
+    "cartoon": ("1-3 simple English nouns that a library of CARTOON ILLUSTRATIONS will have\n"
+                "  (e.g. \"pyramid\", \"pharaoh\", \"viking ship\", \"knight castle\", \"roman soldier\").\n"
+                "  Tone: warm, playful storyteller, like a good animated history show for the whole family."),
+    "stock": ("2-4 concrete visual English words that a stock footage site will have\n"
+              "  (e.g. \"foggy forest path\", \"old library books\")."),
+}
 
 
 def _extract_json(text: str) -> dict:
@@ -121,8 +129,10 @@ def write_script(cfg: Config, past_topics: list[str], forced_topic: str | None =
     history = "\n".join(f"- {t}" for t in past_topics[-60:]) or "- (none yet)"
     topic_line = (f"The topic for this video is: {forced_topic}" if forced_topic
                   else "Choose the topic yourself: pick something surprising and broadly appealing.")
+    visual_hint = VISUAL_HINTS.get(cfg.visual_style, VISUAL_HINTS["stock"])
     messages = [{"role": "user", "content": PROMPT.format(
-        niche=cfg.niche, language=cfg.language, history=history, topic_line=topic_line)}]
+        niche=cfg.niche, language=cfg.language, history=history, topic_line=topic_line,
+        visual_hint=visual_hint)}]
 
     for attempt in range(3):
         models = [model] + [m for m in FALLBACK_MODELS.get(cfg.llm_provider, []) if m != model]
