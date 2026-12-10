@@ -9,6 +9,7 @@ Usage:
 """
 import argparse
 import json
+import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -29,6 +30,11 @@ def load_history(cfg: Config) -> list[dict]:
 def save_history(cfg: Config, history: list[dict]):
     cfg.history_file.parent.mkdir(parents=True, exist_ok=True)
     cfg.history_file.write_text(json.dumps(history, indent=2, ensure_ascii=False))
+
+
+def youtube_ready(cfg: Config) -> bool:
+    return bool(os.getenv("YT_TOKEN_JSON") or os.getenv("YT_REFRESH_TOKEN")
+                or cfg.token_file.exists())
 
 
 def slugify(text: str) -> str:
@@ -104,12 +110,17 @@ def main():
         authorize_interactive(cfg)
         return
 
+    upload = not args.no_upload
+    if upload and not youtube_ready(cfg):
+        print("⚠  YouTube is not connected yet: the video will be made but not uploaded.")
+        upload = False
+
     history = load_history(cfg)
     for n in range(args.count):
         if args.count > 1:
             print(f"\n=== Short {n + 1}/{args.count} ===")
         record = make_short(cfg, history, args.topic if n == 0 else None,
-                            args.script_file, upload=not args.no_upload)
+                            args.script_file, upload=upload)
         history.append(record)
         save_history(cfg, history)
 
