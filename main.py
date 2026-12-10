@@ -125,6 +125,11 @@ def main():
         upload = False
 
     history = load_history(cfg)
+    from shorts_agent.goal import goal_reached
+    if upload and goal_reached(history):
+        print("🎉 Subscriber goal reached: no new video. Set SUBSCRIBER_GOAL=0 to keep publishing.")
+        return
+
     for n in range(args.count):
         if args.count > 1:
             print(f"\n=== Short {n + 1}/{args.count} ===")
