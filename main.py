@@ -57,11 +57,20 @@ def make_short(cfg: Config, history: list[dict], topic: str | None, script_file:
     workdir.mkdir(parents=True, exist_ok=True)
     (workdir / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False))
 
-    # 2-3. Voice + footage per scene
+    # 2. Voice for every scene (one voice for the whole video)
+    from shorts_agent import voice as tts
+    tts.engines_used.clear()
+    narration = [narrate_scene(sc["text"], cfg.voice, cfg.voice_rate, workdir, i)
+                 for i, sc in enumerate(script["scenes"])]
+    if len(tts.engines_used) > 1:
+        print("   re-voicing all scenes so the whole video has the same voice")
+        narration = [narrate_scene(sc["text"], cfg.voice, cfg.voice_rate, workdir, i)
+                     for i, sc in enumerate(script["scenes"])]
+
+    # 3. Footage per scene
     clips, wavs, all_words, t0, used = [], [], [], 0.0, set()
-    for i, scene in enumerate(script["scenes"]):
-        print(f"🎙  Scene {i + 1}/{len(script['scenes'])}: {scene['query']}")
-        wav, dur, words = narrate_scene(scene["text"], cfg.voice, cfg.voice_rate, workdir, i)
+    for i, (scene, (wav, dur, words)) in enumerate(zip(script["scenes"], narration)):
+        print(f"🎞  Scene {i + 1}/{len(script['scenes'])}: {scene['query']}")
         all_words += [[s + t0, e + t0, w] for s, e, w in words]
         src = workdir / f"stock_{i}.mp4"
         if not fetch_clip(scene["query"], cfg.pexels_api_key, src, used, dur):
