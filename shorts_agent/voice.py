@@ -23,6 +23,7 @@ PIPER_DIR = Path(os.getenv("PIPER_DIR", str(Path.home() / ".piper-voices")))
 
 _edge_broken = False
 _piper_voice = None
+engines_used: set[str] = set()   # which engines voiced the current video
 
 
 async def _edge(text: str, voice: str, rate: str, out_mp3: Path):
@@ -77,6 +78,7 @@ def _synthesize(text: str, voice: str, rate: str, workdir: Path, idx: int):
             try:
                 words = asyncio.run(_edge(text, voice, rate, mp3))
                 if mp3.exists() and mp3.stat().st_size > 0:
+                    engines_used.add("edge")
                     return mp3, words
             except Exception as e:  # network / blocking problems
                 print(f"   ! Edge TTS failed ({type(e).__name__}), attempt {attempt + 1}/3")
@@ -87,6 +89,7 @@ def _synthesize(text: str, voice: str, rate: str, workdir: Path, idx: int):
         _edge_broken = True
     raw = workdir / f"voice_{idx}_raw.wav"
     _piper(text, raw)
+    engines_used.add("piper")
     return raw, []
 
 
