@@ -102,7 +102,11 @@ python main.py --count 3                # три Shorts подряд
 ## Настройка
 
 Всё меняется в `.env`:
-- `CHANNEL_NICHE`: тема канала, например `"Mind-blowing space facts"` или `"Stoic life lessons"`
+- Рубрики меняются сами (космос, животные, океан, наука, тело и мозг, история, изобретения,
+  чудеса света, загадки): агент берёт ту, что дольше всех не выходила. Список в `shorts_agent/plan.py`.
+- Каждый 3-й день вместо обычных роликов выходит мультик из 3 серий (Part 1/3, 2/3, 3/3).
+  Частота: переменная `STORY_EVERY_DAYS` (0 = выключить мультики).
+- `CHANNEL_NICHE`: если задать, рубрики отключаются и все ролики будут на эту одну тему
 - `TTS_VOICE`: голос (`en-US-AndrewNeural`, `en-US-AriaNeural`, `en-GB-RyanNeural`…; полный список: `edge-tts --list-voices`)
 - `PRIVACY_STATUS`: `public` / `unlisted` / `private`
 - Фоновая музыка: положите свои `.mp3` без авторских прав (например, из YouTube Audio Library) в `assets/music/`
