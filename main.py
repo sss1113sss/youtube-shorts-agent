@@ -41,16 +41,11 @@ def slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:50] or "short"
 
 
-def make_short(cfg: Config, history: list[dict], topic: str | None, script_file: str | None,
-               upload: bool) -> dict:
-    # 1. Script
-    if script_file:
-        script = json.loads(Path(script_file).read_text())
-    else:
-        from shorts_agent.writer import write_script
-        print("✍  Writing script with AI…")
-        script = write_script(cfg, [h["topic"] for h in history], topic)
+def make_short(cfg: Config, script: dict, upload: bool, style: str, category: str,
+               extra: dict | None = None) -> dict:
+    """Voice + visuals + montage (+ upload) for a ready script."""
     print(f"   Topic: {script['topic']}\n   Title: {script['title']}")
+    cfg.category_id = category
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     workdir = cfg.output_dir / f"{stamp}-{slugify(script['topic'])}"
@@ -73,7 +68,7 @@ def make_short(cfg: Config, history: list[dict], topic: str | None, script_file:
         print(f"🎞  Scene {i + 1}/{len(script['scenes'])}: {scene['query']}")
         all_words += [[s + t0, e + t0, w] for s, e, w in words]
         src = fetch_clip(scene["query"], cfg.pexels_api_key, workdir, i, used, dur,
-                         style=cfg.visual_style)
+                         style=style)
         if not src:
             print("   (no visual found, using gradient background)")
         clip = workdir / f"scene_{i}.mp4"
@@ -92,7 +87,7 @@ def make_short(cfg: Config, history: list[dict], topic: str | None, script_file:
 
     record = {"topic": script["topic"], "title": script["title"],
               "created": datetime.now(timezone.utc).isoformat(), "file": str(final),
-              "video_id": None}
+              "video_id": None, **(extra or {})}
 
     # 5. Upload
     if upload:
@@ -104,6 +99,35 @@ def make_short(cfg: Config, history: list[dict], topic: str | None, script_file:
     return record
 
 
+def regular_script(cfg: Config, history: list[dict], topic: str | None):
+    from shorts_agent.plan import pick_rubric
+    from shorts_agent.writer import write_script
+    name, niche, style, category = pick_rubric(history)
+    if os.getenv("CHANNEL_NICHE"):  # a niche set by hand wins over the rotation
+        name, niche, style, category = "custom", cfg.niche, cfg.visual_style, cfg.category_id
+    print(f"✍  Writing script with AI… (rubric: {name})")
+    script = write_script(cfg, [h["topic"] for h in history], topic, niche=niche,
+                          visual_style=style)
+    return script, style, category, {"rubric": name}
+
+
+def next_story_part(cfg: Config, history: list[dict], force_new: bool):
+    """Return (script, part_no, series) for today's story, or None if today's 3 parts are done."""
+    from shorts_agent import plan
+    from shorts_agent.writer import write_series
+    series = plan.load_series()
+    if force_new or not series or series.get("date") != plan.today():
+        print("✍  Writing a new 3-part cartoon story…")
+        past = [h["series"] for h in history if h.get("series")]
+        series = write_series(cfg, sorted(set(past)))
+        series.update(date=plan.today(), done=0)
+        print(f"   Story: {series['series_title']}")
+    if series["done"] >= 3:
+        return None
+    n = series["done"]
+    return series["parts"][n], n + 1, series
+
+
 def main():
     p = argparse.ArgumentParser(description="YouTube Shorts AI agent")
     p.add_argument("--auth", action="store_true", help="one-time YouTube authorization")
@@ -111,6 +135,8 @@ def main():
     p.add_argument("--topic", help="force a topic instead of letting the agent choose")
     p.add_argument("--script-file", help="use a ready script.json (skips the AI step)")
     p.add_argument("--count", type=int, default=1, help="how many Shorts to make")
+    p.add_argument("--mode", choices=["auto", "normal", "story"], default="auto",
+                   help="auto: a story every few days, otherwise a rotating rubric")
     args = p.parse_args()
     cfg = Config()
 
@@ -130,11 +156,41 @@ def main():
         print("🎉 Subscriber goal reached: no new video. Set SUBSCRIBER_GOAL=0 to keep publishing.")
         return
 
+    from shorts_agent import plan
+    if args.script_file:
+        script = json.loads(Path(args.script_file).read_text())
+        record = make_short(cfg, script, upload, cfg.visual_style, cfg.category_id)
+        history.append(record)
+        save_history(cfg, history)
+        return
+
+    story = (args.mode == "story" or
+             (args.mode == "auto" and not args.topic and plan.is_story_day()))
+    if story and not upload:
+        # Preview of a story: make all 3 parts at once, keep nothing.
+        part = next_story_part(cfg, history, force_new=True)
+        series = part[2]
+        for n, script in enumerate(series["parts"], 1):
+            print(f"\n=== Story part {n}/3 ===")
+            make_short(cfg, script, False, "cartoon", plan.STORY_CATEGORY)
+        return
+
     for n in range(args.count):
         if args.count > 1:
             print(f"\n=== Short {n + 1}/{args.count} ===")
-        record = make_short(cfg, history, args.topic if n == 0 else None,
-                            args.script_file, upload=upload)
+        part = next_story_part(cfg, history, force_new=args.mode == "story") if story else None
+        if part:
+            script, part_no, series = part
+            print(f"📖 Story day: part {part_no}/3 of \"{series['series_title']}\"")
+            record = make_short(cfg, script, upload, "cartoon", plan.STORY_CATEGORY,
+                                {"series": series["series_title"], "part": part_no})
+            series["done"] = part_no
+            plan.save_series(series)
+            story = False if args.mode == "story" else story
+        else:
+            script, style, category, extra = regular_script(cfg, history,
+                                                            args.topic if n == 0 else None)
+            record = make_short(cfg, script, upload, style, category, extra)
         history.append(record)
         save_history(cfg, history)
 
