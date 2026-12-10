@@ -29,8 +29,15 @@ jobs:
 
       - run: pip install -r requirements.txt
 
+      - name: Cache the Piper voice
+        uses: actions/cache@v4
+        with:
+          path: ~/.piper-voices
+          key: piper-voices-v1
+
       - name: Make and publish a Short
         env:
+          PYTHONUNBUFFERED: "1"
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'gemini' }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
