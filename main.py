@@ -135,8 +135,10 @@ def main():
     p.add_argument("--topic", help="force a topic instead of letting the agent choose")
     p.add_argument("--script-file", help="use a ready script.json (skips the AI step)")
     p.add_argument("--count", type=int, default=1, help="how many Shorts to make")
-    p.add_argument("--mode", choices=["auto", "normal", "story"], default="auto",
-                   help="auto: a story every few days, otherwise a rotating rubric")
+    p.add_argument("--mode", choices=["auto", "normal", "story", "storyday"],
+                   default=(os.getenv("MODE") or "auto").strip().lower(),
+                   help="auto: a story every few days, otherwise a rotating rubric; "
+                        "storyday: next story part only on story days, else nothing")
     args = p.parse_args()
     cfg = Config()
 
@@ -164,7 +166,10 @@ def main():
         save_history(cfg, history)
         return
 
-    story = (args.mode == "story" or
+    if args.mode == "storyday" and not plan.is_story_day():
+        print("Not a story day: nothing to publish in this slot.")
+        return
+    story = (args.mode in ("story", "storyday") or
              (args.mode == "auto" and not args.topic and plan.is_story_day()))
     if story and not upload:
         # Preview of a story: make all 3 parts at once, keep nothing.
