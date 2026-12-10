@@ -8,9 +8,9 @@ from pathlib import Path
 # name, niche for the writer, visual style, YouTube category id
 RUBRICS = [
     ("space", "Space and astronomy: mind-blowing, accurate facts about planets, stars, "
-              "black holes and space missions", "stock", "28"),
-    ("animals", "Amazing animals: surprising real abilities and behaviors of animals", "stock", "15"),
-    ("ocean", "The deep ocean: strange sea creatures and secrets of the sea", "stock", "15"),
+              "black holes and space missions", "cartoon", "28"),
+    ("animals", "Amazing animals: surprising real abilities and behaviors of animals", "cartoon", "15"),
+    ("ocean", "The deep ocean: strange sea creatures and secrets of the sea", "cartoon", "15"),
     ("science", "Everyday science: why everyday things work the way they do, "
                 "explained simply (physics, chemistry, weather)", "cartoon", "28"),
     ("body", "Your brain and body: surprising, well-established facts about how humans "
@@ -20,9 +20,9 @@ RUBRICS = [
     ("inventions", "Inventions: the surprising origin stories of everyday objects and "
                    "famous inventions", "cartoon", "28"),
     ("wonders", "Wonders of the world: the biggest, deepest, oldest and strangest real places "
-                "on Earth", "stock", "19"),
+                "on Earth", "cartoon", "19"),
     ("mysteries", "Real mysteries: well-documented unsolved puzzles and strange events, "
-                  "told carefully without conspiracy claims", "stock", "27"),
+                  "told carefully without conspiracy claims", "cartoon", "27"),
 ]
 
 STORY_CATEGORY = "1"  # Film & Animation
