@@ -12,6 +12,7 @@ import requests
 
 PEXELS_URL = "https://api.pexels.com/videos/search"
 PIXABAY_URL = "https://pixabay.com/api/videos/"
+PIXABAY_IMG_URL = "https://pixabay.com/api/"
 
 
 def _download(url: str, out: Path):
@@ -31,12 +32,37 @@ def _queries(query: str):
         yield words[-1]
 
 
-# ---------- Pixabay ----------
-def _pixabay(query: str, key: str, out: Path, used_ids: set, min_duration: float) -> bool:
+# ---------- Pixabay: cartoon illustrations ----------
+def _pixabay_illustration(query: str, key: str, out: Path, used_ids: set) -> bool:
+    for q in _queries(query):
+        for image_type in ("illustration", "vector"):
+            try:
+                r = requests.get(PIXABAY_IMG_URL, timeout=30, params={
+                    "key": key, "q": q[:100], "image_type": image_type, "safesearch": "true",
+                    "per_page": 30, "order": "popular"})
+                r.raise_for_status()
+            except requests.RequestException as e:
+                print(f"  ! Pixabay image error for '{q}': {e}")
+                return False
+            hits = [h for h in r.json().get("hits", []) if f"img{h['id']}" not in used_ids
+                    and h.get("largeImageURL") and min(h["imageWidth"], h["imageHeight"]) >= 900]
+            # vertical pictures fit Shorts best
+            hits.sort(key=lambda h: h["imageHeight"] >= h["imageWidth"], reverse=True)
+            if hits:
+                h = hits[0]
+                _download(h["largeImageURL"], out)
+                used_ids.add(f"img{h['id']}")
+                return True
+    return False
+
+
+# ---------- Pixabay: video ----------
+def _pixabay(query: str, key: str, out: Path, used_ids: set, min_duration: float,
+             video_type: str = "film") -> bool:
     for q in _queries(query):
         try:
             r = requests.get(PIXABAY_URL, timeout=30, params={
-                "key": key, "q": q[:100], "video_type": "film", "safesearch": "true",
+                "key": key, "q": q[:100], "video_type": video_type, "safesearch": "true",
                 "per_page": 30, "order": "popular"})
             r.raise_for_status()
         except requests.RequestException as e:
@@ -104,14 +130,23 @@ def _pexels(query: str, key: str, out: Path, used_ids: set, min_duration: float)
     return False
 
 
-def fetch_clip(query: str, pexels_key: str, out: Path, used_ids: set, min_duration: float) -> bool:
-    """Download one clip for the query. Returns False if nothing suitable was found."""
+def fetch_clip(query: str, pexels_key: str, workdir: Path, idx: int, used_ids: set,
+               min_duration: float, style: str = "stock") -> Path | None:
+    """Download a visual for one scene. Returns its path (video or picture) or None."""
     pixabay_key = os.getenv("PIXABAY_API_KEY", "").strip()
+    video, image = workdir / f"stock_{idx}.mp4", workdir / f"art_{idx}.jpg"
     try:
-        if pixabay_key and _pixabay(query, pixabay_key, out, used_ids, min_duration):
-            return True
-        if pexels_key and _pexels(query, pexels_key, out, used_ids, min_duration):
-            return True
+        if style == "cartoon":
+            if pixabay_key and _pixabay_illustration(query, pixabay_key, image, used_ids):
+                return image
+            if pixabay_key and _pixabay(query, pixabay_key, video, used_ids, min_duration,
+                                        video_type="animation"):
+                return video
+            return None
+        if pixabay_key and _pixabay(query, pixabay_key, video, used_ids, min_duration):
+            return video
+        if pexels_key and _pexels(query, pexels_key, video, used_ids, min_duration):
+            return video
     except requests.RequestException as e:
         print(f"  ! download failed: {e}")
-    return False
+    return None
