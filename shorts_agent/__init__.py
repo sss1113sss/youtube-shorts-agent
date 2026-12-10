@@ -1,0 +1,1 @@
+"""YouTube Shorts AI agent."""
