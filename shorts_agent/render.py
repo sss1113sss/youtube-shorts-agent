@@ -1,0 +1,51 @@
+"""Step 4 — montage: scene clips + narration + music + captions -> final vertical MP4."""
+import random
+from pathlib import Path
+
+from .config import Config
+from .media import run
+
+GRADIENTS = [("0x0f172a", "0x4c1d95"), ("0x111827", "0x0e7490"),
+             ("0x1c1917", "0x9a3412"), ("0x022c22", "0x1e3a8a")]
+
+
+def make_scene_clip(cfg: Config, source: Path | None, duration: float, out: Path):
+    vf = (f"scale={cfg.width}:{cfg.height}:force_original_aspect_ratio=increase,"
+          f"crop={cfg.width}:{cfg.height},fps={cfg.fps},setsar=1,"
+          f"eq=brightness=-0.06:saturation=1.05")  # slightly darker so captions pop
+    if source and source.exists():
+        inputs = ["-stream_loop", "-1", "-i", str(source)]
+    else:
+        c0, c1 = random.choice(GRADIENTS)
+        inputs = ["-f", "lavfi", "-i",
+                  f"gradients=s={cfg.width}x{cfg.height}:r={cfg.fps}:c0={c0}:c1={c1}:speed=0.015"]
+    run(["ffmpeg", "-y", *inputs, "-t", f"{duration:.3f}", "-vf", vf, "-an",
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p", str(out)])
+
+
+def assemble(cfg: Config, workdir: Path, scene_clips: list[Path], voice_wavs: list[Path],
+             ass_file: Path, out: Path):
+    # 1) join scene videos and narration
+    (workdir / "videos.txt").write_text("".join(f"file '{p.name}'\n" for p in scene_clips))
+    (workdir / "voices.txt").write_text("".join(f"file '{p.name}'\n" for p in voice_wavs))
+    run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "videos.txt", "-c", "copy",
+         "video.mp4"], cwd=workdir)
+    run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "voices.txt", "-c", "copy",
+         "narration.wav"], cwd=workdir)
+
+    # 2) optional background music from assets/music
+    tracks = sorted(cfg.music_dir.glob("*.mp3")) + sorted(cfg.music_dir.glob("*.m4a"))
+    inputs = ["-i", "video.mp4", "-i", "narration.wav"]
+    if tracks:
+        inputs += ["-stream_loop", "-1", "-i", str(random.choice(tracks).resolve())]
+        audio = (f"[2:a]volume={cfg.music_volume}[m];"
+                 f"[1:a][m]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]")
+    else:
+        audio = "[1:a]anull[a]"
+
+    # 3) burn captions, mix audio, encode for YouTube
+    run(["ffmpeg", "-y", *inputs, "-filter_complex",
+         f"[0:v]subtitles={ass_file.name}[v];{audio}",
+         "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+         "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
+         "-movflags", "+faststart", str(out.resolve())], cwd=workdir)
