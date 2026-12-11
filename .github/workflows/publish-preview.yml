@@ -1,0 +1,67 @@
+name: Publish a preview video
+
+# Uploads the video made by an earlier "Preview only" run to YouTube.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "ID of the preview run (the number in its address: /actions/runs/<ID>)"
+        required: true
+      title:
+        description: "YouTube title"
+        required: true
+      description:
+        description: "YouTube description"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install google-api-python-client google-auth-oauthlib python-dotenv
+
+      - name: Download the preview video
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ github.event.inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: preview
+
+      - name: Upload to YouTube
+        env:
+          PYTHONUNBUFFERED: "1"
+          YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          PRIVACY_STATUS: ${{ vars.PRIVACY_STATUS || 'public' }}
+          V_TITLE: ${{ github.event.inputs.title }}
+          V_DESC: ${{ github.event.inputs.description }}
+        run: |
+          python3 - <<'EOF'
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, ".")
+          from shorts_agent.config import Config
+          from shorts_agent.youtube import upload
+          videos = sorted(Path("preview").rglob("final.mp4"))
+          if not videos:
+              raise SystemExit("No final.mp4 found in that run's artifacts")
+          cfg = Config()
+          cfg.category_id = "28"
+          script = {"title": os.environ["V_TITLE"], "description": os.environ["V_DESC"],
+                    "tags": ["shorts", "facts", "inventions", "science"]}
+          vid = upload(cfg, videos[0], script)
+          print(f"   ✓ https://youtube.com/shorts/{vid}")
+          EOF
