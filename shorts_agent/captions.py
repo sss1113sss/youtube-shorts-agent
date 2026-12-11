@@ -2,7 +2,7 @@
 import re
 
 WORDS_PER_LINE = 3
-ACTIVE = r"{\c&H0000FFFF&\fscx112\fscy112}"   # yellow + slight pop
+ACTIVE = r"{\c&H0000FFFF&\fscx118\fscy118}"   # yellow + pop
 NORMAL = r"{\c&H00FFFFFF&\fscx100\fscy100}"
 
 
@@ -39,7 +39,7 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Main,{font},86,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,1,0,0,0,100,100,1,0,1,7,3,2,70,70,620,1
+Style: Main,{font},104,&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,1,0,0,0,100,100,1,0,1,9,4,2,60,60,640,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
