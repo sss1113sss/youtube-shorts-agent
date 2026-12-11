@@ -69,9 +69,14 @@ Topics already published (do NOT repeat or closely overlap them):
 {topic_line}
 
 Write ONE new Short. Requirements:
-- 5 to 7 scenes. Scene 1 is a hook of at most 12 words that creates curiosity.
-- Total narration across all scenes: 120 to 140 words, about 8-10 sentences
-  (spoken length ~45-55 seconds). Count the words before answering: short scripts are rejected.
+- 4 to 6 scenes. Total narration: 55 to 80 words (spoken length ~20-30 seconds).
+  Count the words before answering.
+- Scene 1 is the HOOK: one punchy sentence of at most 10 words that makes people stop
+  scrolling — a shocking fact, a bold claim or a direct question to the viewer
+  (e.g. "This cave can kill you in ten minutes."). Never start with "Did you know",
+  "In this video", greetings or slow context.
+- Every next sentence must add a new surprising detail; no filler. End with a short
+  twist or a question that makes people want to rewatch or comment.
 - Simple spoken language, short sentences, no emojis, no hashtags in narration.
 - The last scene ends with a short question to the viewer that invites comments.
 - For every scene give a visual search query: {visual_hint}
@@ -109,11 +114,13 @@ def _extract_json(text: str) -> dict:
 def _problems(script: dict) -> list[str]:
     issues = []
     scenes = script.get("scenes") or []
-    if not 4 <= len(scenes) <= 8:
-        issues.append(f"Use 5-7 scenes (you used {len(scenes)}).")
+    if not 3 <= len(scenes) <= 7:
+        issues.append(f"Use 4-6 scenes (you used {len(scenes)}).")
     words = sum(len(s.get("text", "").split()) for s in scenes)
-    if not 80 <= words <= 160:
-        issues.append(f"Total narration must be 120-140 words (you wrote {words}).")
+    if not 45 <= words <= 95:
+        issues.append(f"Total narration must be 55-80 words (you wrote {words}).")
+    if scenes and len(scenes[0].get("text", "").split()) > 14:
+        issues.append("Scene 1 (the hook) must be one short sentence of at most 10 words.")
     title = script.get("title", "")
     if not title or len(title) > 100:
         issues.append("Title must be present and at most 70 characters.")
