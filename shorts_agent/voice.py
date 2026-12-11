@@ -1,8 +1,8 @@
 """Step 2 — narration + word timings for captions.
 
-Engine 1: Microsoft Edge neural voices (free, best quality, gives exact word timings).
-Engine 2: Piper (free, runs locally, used automatically when Edge is blocked,
-          which often happens on cloud servers such as GitHub Actions).
+Engine 1: Kokoro (free, open-source, natural voice, runs locally — works on GitHub Actions).
+Engine 2: Microsoft Edge neural voices (free, exact word timings, but often blocked on servers).
+Engine 3: Piper (free, local, last resort).
 """
 import asyncio
 import os
@@ -17,11 +17,20 @@ import edge_tts
 from .media import probe_duration
 
 PAUSE_AFTER_SCENE = 0.25  # seconds of silence between scenes
-TTS_ENGINE = os.getenv("TTS_ENGINE", "auto").lower()          # auto | edge | piper
+TTS_ENGINE = os.getenv("TTS_ENGINE", "auto").lower()          # auto | kokoro | edge | piper
+KOKORO_VOICE = os.getenv("KOKORO_VOICE", "af_heart")
+KOKORO_SPEED = float(os.getenv("KOKORO_SPEED", "1.05"))
+KOKORO_DIR = Path(os.getenv("KOKORO_DIR", str(Path.home() / ".kokoro-models")))
+KOKORO_FILES = {
+    "kokoro-v1.0.int8.onnx": "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx",
+    "voices-v1.0.bin": "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin",
+}
 PIPER_VOICE = os.getenv("PIPER_VOICE", "en_US-ryan-high")
 PIPER_DIR = Path(os.getenv("PIPER_DIR", str(Path.home() / ".piper-voices")))
 
 _edge_broken = False
+_kokoro_broken = False
+_kokoro = None
 _piper_voice = None
 engines_used: set[str] = set()   # which engines voiced the current video
 
@@ -40,6 +49,23 @@ async def _edge(text: str, voice: str, rate: str, out_mp3: Path):
                 start = chunk["offset"] / 1e7
                 words.append([start, start + chunk["duration"] / 1e7, chunk["text"]])
     return words
+
+
+def _kokoro_say(text: str, out_wav: Path):
+    global _kokoro
+    import soundfile as sf
+    from kokoro_onnx import Kokoro
+    if _kokoro is None:
+        KOKORO_DIR.mkdir(parents=True, exist_ok=True)
+        for name, url in KOKORO_FILES.items():
+            path = KOKORO_DIR / name
+            if not path.exists():
+                print(f"   downloading Kokoro file {name}…")
+                import urllib.request
+                urllib.request.urlretrieve(url, path)
+        _kokoro = Kokoro(str(KOKORO_DIR / "kokoro-v1.0.int8.onnx"), str(KOKORO_DIR / "voices-v1.0.bin"))
+    samples, sr = _kokoro.create(text, voice=KOKORO_VOICE, speed=KOKORO_SPEED, lang="en-us")
+    sf.write(str(out_wav), samples, sr)
 
 
 def _piper(text: str, out_wav: Path):
@@ -71,7 +97,18 @@ def _even_timings(text: str, duration: float):
 
 def _synthesize(text: str, voice: str, rate: str, workdir: Path, idx: int):
     """Returns (raw audio path, word timings or [])."""
-    global _edge_broken
+    global _edge_broken, _kokoro_broken
+    if TTS_ENGINE in ("auto", "kokoro") and not _kokoro_broken:
+        raw = workdir / f"voice_{idx}_kokoro.wav"
+        try:
+            _kokoro_say(text, raw)
+            engines_used.add("kokoro")
+            return raw, []
+        except Exception as e:
+            if TTS_ENGINE == "kokoro":
+                raise
+            print(f"   ! Kokoro failed ({type(e).__name__}: {e}); trying other voices")
+            _kokoro_broken = True
     if TTS_ENGINE in ("auto", "edge") and not _edge_broken:
         mp3 = workdir / f"voice_{idx}.mp3"
         for attempt in range(3):
