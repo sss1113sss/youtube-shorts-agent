@@ -1,21 +1,22 @@
 name: YouTube Shorts 3 times a day
-# Schedule re-registered on 2026-12-11
 
 on:
   schedule:
-    # 14:17, 18:17, 23:17 UTC = 19:17, 23:17, 04:17 Tashkent = 9:17, 13:17, 18:17 New York
-    - cron: "17 14,18,23 * * *"
-    # Story slots: 08:47, 10:47, 12:47 UTC = 13:47, 15:47, 17:47 Tashkent (only on story days)
-    - cron: "47 8,10,12 * * *"
+    # Every hour at :17 during the publishing hours (Tashkent 04:17-06:17 and 13:17-23:17).
+    # GitHub often skips or delays scheduled runs, so each run checks what is due today
+    # (shorts_agent/slots.py) and makes only what is missing: a skipped slot is caught up
+    # an hour later. Plan: regular Shorts 04:17, 19:17, 23:17; cartoon parts 13:17, 15:17,
+    # 17:17 on story days.
+    - cron: "17 0,1,8-18,23 * * *"
   workflow_dispatch:
     inputs:
       topic:
         description: "Optional topic (leave empty to let the agent choose)"
         required: false
       mode:
-        description: "auto = cartoon story every 3rd day; normal = a regular Short; story = a 3-part cartoon"
+        description: "auto = next cartoon part on story days, else a regular Short; normal = a regular Short; story = a NEW 3-part cartoon; slot = whatever is due now"
         type: choice
-        options: [auto, normal, story]
+        options: [auto, normal, story, slot]
         default: auto
       preview:
         description: "Preview only: make the video but do NOT upload it to YouTube"
@@ -31,14 +32,22 @@ jobs:
     outputs:
       go: ${{ steps.check.outputs.go }}
     steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'schedule'
+        with:
+          ref: main
+          sparse-checkout: |
+            data
+            shorts_agent/slots.py
       - id: check
         env:
-          IS_STORY_SLOT: ${{ github.event.schedule == '47 8,10,12 * * *' }}
           STORY_EVERY_DAYS: ${{ vars.STORY_EVERY_DAYS || '3' }}
         run: |
           GO=true
-          if [ "$IS_STORY_SLOT" = "true" ]; then
-            GO=$(python3 -c "import datetime,os; n=int(os.environ['STORY_EVERY_DAYS'] or 0); print('true' if n>0 and datetime.datetime.now(datetime.timezone.utc).date().toordinal()%n==0 else 'false')")
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            DUE=$(python3 shorts_agent/slots.py)
+            echo "Due now: $DUE"
+            [ "$DUE" = "none" ] && GO=false
           fi
           echo "go=$GO" >> "$GITHUB_OUTPUT"
           echo "Run the job: $GO"
@@ -53,6 +62,8 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # the latest history, not the commit the schedule fired on
 
       - uses: actions/setup-python@v5
         with:
@@ -87,7 +98,7 @@ jobs:
           PRIVACY_STATUS: ${{ vars.PRIVACY_STATUS || 'public' }}
           TOPIC: ${{ github.event.inputs.topic }}
           PREVIEW: ${{ github.event.inputs.preview }}
-          MODE: ${{ github.event.inputs.mode || (github.event.schedule == '47 8,10,12 * * *' && 'storyday') || 'normal' }}
+          MODE: ${{ github.event.inputs.mode || 'slot' }}
         run: |
           ARGS="--mode $MODE"
           if [ "$PREVIEW" = "true" ]; then ARGS="$ARGS --no-upload"; fi
