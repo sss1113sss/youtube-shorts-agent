@@ -46,7 +46,7 @@ jobs:
             shorts_agent/slots.py
       - id: check
         env:
-          STORY_EVERY_DAYS: ${{ vars.STORY_EVERY_DAYS || '3' }}
+          STORY_EVERY_DAYS: "0"  # cartoon story days turned off by the user on 2026-12-12
         run: |
           GO=true
           if [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
@@ -98,7 +98,7 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
-          STORY_EVERY_DAYS: ${{ vars.STORY_EVERY_DAYS || '3' }}
+          STORY_EVERY_DAYS: "0"  # cartoon story days turned off by the user on 2026-12-12
           SUBSCRIBER_GOAL: ${{ vars.SUBSCRIBER_GOAL || '0' }}   # 0 = no limit
           PRIVACY_STATUS: ${{ vars.PRIVACY_STATUS || 'public' }}
           TOPIC: ${{ github.event.inputs.topic }}
