@@ -80,7 +80,8 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
     # 4. Captions + montage
     print("🎬 Rendering…")
     ass = workdir / "subs.ass"
-    ass.write_text(build_ass(all_words, cfg.width, cfg.height, cfg.font), encoding="utf-8")
+    ass.write_text(build_ass(all_words, cfg.width, cfg.height, cfg.font,
+                             hook=script["scenes"][0]["text"] if script.get("scenes") else None), encoding="utf-8")
     final = workdir / "final.mp4"
     assemble(cfg, workdir, clips, wavs, ass, final)
     print(f"   ✓ {final}  ({t0:.1f} s)")
@@ -105,9 +106,13 @@ def regular_script(cfg: Config, history: list[dict], topic: str | None):
     name, niche, style, category = pick_rubric(history)
     if os.getenv("CHANNEL_NICHE"):  # a niche set by hand wins over the rotation
         name, niche, style, category = "custom", cfg.niche, cfg.visual_style, cfg.category_id
+    from shorts_agent.trends import viral_examples
+    examples = [] if topic else viral_examples(name)
+    if examples:
+        print(f"   proven ideas: {len(examples)} viral Shorts, e.g. {examples[0]}")
     print(f"✍  Writing script with AI… (rubric: {name})")
     script = write_script(cfg, [h["topic"] for h in history], topic, niche=niche,
-                          visual_style=style)
+                          visual_style=style, examples=examples)
     return script, style, category, {"rubric": name}
 
 
