@@ -2,7 +2,7 @@
 import json
 import os
 import random
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 # name, niche for the writer, visual style, YouTube category id
@@ -30,8 +30,8 @@ SERIES_FILE = Path(__file__).resolve().parent.parent / "data" / "series.json"
 
 
 def today() -> str:
-    # The three daily runs (14, 18, 23 UTC) all fall on the same UTC date.
-    return datetime.now(timezone.utc).date().isoformat()
+    # The channel's day is the Tashkent day (UTC+5), the same one shorts_agent/slots.py uses.
+    return datetime.now(timezone(timedelta(hours=5))).date().isoformat()
 
 
 def is_story_day(date: str | None = None) -> bool:
