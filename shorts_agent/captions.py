@@ -29,7 +29,24 @@ def _chunks(words):
         yield line
 
 
-def build_ass(words, width: int, height: int, font: str) -> str:
+HOOK_SECONDS = 2.6
+
+
+def _hook_text(text: str) -> str:
+    """Hook title shown big at the top for the first seconds (eye-catching first frame)."""
+    words = _clean(text).rstrip(".").split()
+    lines, line = [], []
+    for w in words:
+        line.append(w)
+        if len(" ".join(line)) > 16:
+            lines.append(" ".join(line))
+            line = []
+    if line:
+        lines.append(" ".join(line))
+    return r"\N".join(lines[:3])
+
+
+def build_ass(words, width: int, height: int, font: str, hook: str | None = None) -> str:
     """words: list of [start, end, text] with absolute times in seconds."""
     header = f"""[Script Info]
 ScriptType: v4.00+
@@ -39,6 +56,7 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Hook,{font},96,&H0000E5FF,&H0000E5FF,&H00000000,&H90000000,1,0,0,0,100,100,1,0,1,9,4,8,60,60,300,1
 Style: Main,{font},104,&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,1,0,0,0,100,100,1,0,1,9,4,2,60,60,640,1
 
 [Events]
@@ -53,4 +71,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             text = " ".join(
                 (ACTIVE if j == wi else NORMAL) + _clean(w[2]) for j, w in enumerate(line))
             events.append(f"Dialogue: 0,{_ts(start)},{_ts(end)},Main,,0,0,0,,{text}")
+    if hook:
+        events.insert(0, f"Dialogue: 1,{_ts(0)},{_ts(HOOK_SECONDS)},Hook,,0,0,0,,"
+                         r"{\fad(0,250)}" + _hook_text(hook))
     return header + "\n".join(events) + "\n"
