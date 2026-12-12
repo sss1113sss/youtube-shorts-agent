@@ -61,9 +61,13 @@ def assemble(cfg: Config, workdir: Path, scene_clips: list[Path], voice_wavs: li
     else:
         audio = "[1:a]anull[a]"
 
-    # 3) burn captions, mix audio, encode for YouTube
+    # 3) burn captions, add the owl mascot badge (top-left), mix audio, encode for YouTube
+    from shorts_agent.mascot import owl_png
+    owl_index = inputs.count("-i")
+    inputs += ["-i", owl_png(workdir).name]
     run(["ffmpeg", "-y", *inputs, "-filter_complex",
-         f"[0:v]subtitles={ass_file.name}[v];{audio}",
+         f"[0:v]subtitles={ass_file.name}[s];[{owl_index}:v]format=rgba[o];"
+         f"[s][o]overlay=40:120[v];{audio}",
          "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
          "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
          "-movflags", "+faststart", str(out.resolve())], cwd=workdir)
