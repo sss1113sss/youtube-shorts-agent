@@ -40,13 +40,18 @@ def viral_examples(rubric: str, min_views: int = 1_000_000, limit: int = 10) -> 
     term = SEARCH_TERMS.get(rubric)
     if not term:
         return []
+    # First choice: the daily list (big hits + small channels that blew up lately).
+    try:
+        with urllib.request.urlopen(VIRAL_JSON, timeout=20) as r:
+            data = json.load(r)
+        small = list(data.get("outliers", {}).get(rubric, []))[:6]
+        big = list(data.get("rubrics", {}).get(rubric, []))
+        if small or big:
+            return (small + big)[:max(limit, len(small) + 4)]
+    except Exception as e:
+        print(f"   (daily viral list unavailable: {type(e).__name__})")
     if not key:
-        try:
-            with urllib.request.urlopen(VIRAL_JSON, timeout=20) as r:
-                return list(json.load(r).get("rubrics", {}).get(rubric, []))[:limit]
-        except Exception as e:
-            print(f"   (viral examples unavailable: {type(e).__name__})")
-            return []
+        return []
     try:
         since = (datetime.now(timezone.utc) - timedelta(days=730)).strftime("%Y-%m-%dT%H:%M:%SZ")
         found = _api("search", key, part="id", q=f"{term} #shorts", type="video",
