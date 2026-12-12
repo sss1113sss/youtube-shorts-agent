@@ -15,7 +15,8 @@ import requests
 STYLE = ("warm hand-drawn 2D cartoon illustration, storybook comic style, clean bold outlines, "
          "soft cinematic lighting, rich warm colours, detailed background, expressive faces, "
          "vertical composition, no text, no letters, no logos, no watermark")
-URL = "https://image.pollinations.ai/prompt/{prompt}"
+URL = "https://image.pollinations.ai/prompt/{prompt}"        # anonymous: ~1 picture / 15 s
+KEY_URL = "https://gen.pollinations.ai/image/{prompt}"       # with a free key from enter.pollinations.ai
 _last_call = [0.0]
 
 
@@ -32,9 +33,10 @@ def draw(description: str, out: Path, seed: int, w: int = 768, h: int = 1344) ->
     token = os.getenv("POLLINATIONS_TOKEN", "").strip()
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    url = URL.format(prompt=urllib.parse.quote(prompt, safe=""))
+    url = (KEY_URL if token else URL).format(prompt=urllib.parse.quote(prompt, safe=""))
+    gap = 3 if token else 17
     for attempt in range(3):
-        wait = 6 - (time.time() - _last_call[0])  # be gentle with the free tier
+        wait = gap - (time.time() - _last_call[0])  # be gentle with the free tier
         if wait > 0:
             time.sleep(wait)
         _last_call[0] = time.time()
@@ -50,7 +52,7 @@ def draw(description: str, out: Path, seed: int, w: int = 768, h: int = 1344) ->
                 return False
         except requests.RequestException as e:
             print(f"  ! AI art error: {type(e).__name__}, try {attempt + 1}")
-        time.sleep(10 * (attempt + 1))
+        time.sleep(gap * (attempt + 1))
     return False
 
 
