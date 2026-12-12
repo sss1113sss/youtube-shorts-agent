@@ -1,0 +1,155 @@
+{
+  "series_title": "Barnaby the Brave Little Hedgehog",
+  "hero_query": "hedgehog",
+  "parts": [
+    {
+      "topic": "Story: Barnaby the Brave Little Hedgehog (part 1/3)",
+      "title": "Barnaby the Brave Little Hedgehog | Part 1/3 #Shorts",
+      "description": "Part 1 of 3. Follow Barnaby the tiny hedgehog as he risks everything to save his forest friends from a bitter winter. A heartwarming tale showing that even the smallest hero can bring warmth to the world. #Shorts #Animation #Storytime #CuteAnimals #Family",
+      "tags": [
+        "animated story",
+        "hedgehog",
+        "bedtime story",
+        "kids story",
+        "heartwarming",
+        "family animation",
+        "bravery",
+        "shorts story",
+        "cute animals",
+        "cartoon",
+        "story",
+        "animation"
+      ],
+      "scenes": [
+        {
+          "text": "Deep in the quiet whispering woods lived Barnaby, a tiny hedgehog with an enormous heart.",
+          "query": "hedgehog forest"
+        },
+        {
+          "text": "One morning, winter arrived without warning, burying every sweet berry under layers of thick frost.",
+          "query": "hedgehog snow"
+        },
+        {
+          "text": "The woodland families grew hungry, shivering together in the bitter cold as darkness rolled in.",
+          "query": "animals winter forest"
+        },
+        {
+          "text": "Just then, Barnaby noticed a strange, glowing golden apple caught high in an icy briar bush.",
+          "query": "hedgehog bush"
+        },
+        {
+          "text": "The magical fruit radiated gentle heat, melting snow and glowing like a tiny, brilliant sun.",
+          "query": "apple glow"
+        },
+        {
+          "text": "Knowing it could save his friends, Barnaby scrambled up the frozen, thorny branches with all his might.",
+          "query": "hedgehog climb"
+        },
+        {
+          "text": "He reached out his tiny paws, but the brittle branch snapped with a terrible crack!",
+          "query": "hedgehog fall"
+        }
+      ]
+    },
+    {
+      "topic": "Story: Barnaby the Brave Little Hedgehog (part 2/3)",
+      "title": "Barnaby the Brave Little Hedgehog | Part 2/3 #Shorts",
+      "description": "Part 2 of 3. Follow Barnaby the tiny hedgehog as he risks everything to save his forest friends from a bitter winter. A heartwarming tale showing that even the smallest hero can bring warmth to the world. #Shorts #Animation #Storytime #CuteAnimals #Family",
+      "tags": [
+        "animated story",
+        "hedgehog",
+        "bedtime story",
+        "kids story",
+        "heartwarming",
+        "family animation",
+        "bravery",
+        "shorts story",
+        "cute animals",
+        "cartoon",
+        "story",
+        "animation"
+      ],
+      "scenes": [
+        {
+          "text": "The broken branch sent Barnaby falling straight toward the jagged frozen rocks below.",
+          "query": "hedgehog fall"
+        },
+        {
+          "text": "At the last second, a brave red bird swooped down, catching his scarf in her beak.",
+          "query": "hedgehog bird"
+        },
+        {
+          "text": "She lowered Barnaby safely to the ground, but the glowing apple tumbled into a deep cave.",
+          "query": "hedgehog cave"
+        },
+        {
+          "text": "The cave entrance was blocked by heavy, razor-sharp icicles that dripped like frozen daggers.",
+          "query": "cave icicles"
+        },
+        {
+          "text": "None of the bigger animals could fit through the tiny gap, leaving Barnaby as their only hope.",
+          "query": "hedgehog animals"
+        },
+        {
+          "text": "He squeezed his small body through the ice needles, crawling into the pitch-black shadows.",
+          "query": "hedgehog tunnel"
+        },
+        {
+          "text": "Just as he found the glowing fruit, the giant ceiling of ice began to shatter right above him!",
+          "query": "hedgehog ice"
+        }
+      ]
+    },
+    {
+      "topic": "Story: Barnaby the Brave Little Hedgehog (part 3/3)",
+      "title": "Barnaby the Brave Little Hedgehog | Part 3/3 #Shorts",
+      "description": "Part 3 of 3. Follow Barnaby the tiny hedgehog as he risks everything to save his forest friends from a bitter winter. A heartwarming tale showing that even the smallest hero can bring warmth to the world. #Shorts #Animation #Storytime #CuteAnimals #Family",
+      "tags": [
+        "animated story",
+        "hedgehog",
+        "bedtime story",
+        "kids story",
+        "heartwarming",
+        "family animation",
+        "bravery",
+        "shorts story",
+        "cute animals",
+        "cartoon",
+        "story",
+        "animation"
+      ],
+      "scenes": [
+        {
+          "text": "Giant icicles came crashing down around Barnaby in the dark cave.",
+          "query": "hedgehog cave"
+        },
+        {
+          "text": "Instead of running, Barnaby curled into a tight spiky ball right over the golden apple.",
+          "query": "hedgehog ball"
+        },
+        {
+          "text": "His sharp quills shielded the fruit as heavy chunks of ice shattered harmlessly against his back.",
+          "query": "hedgehog ice"
+        },
+        {
+          "text": "The warm glow surged outward, melting the cold cave and turning the ice into sweet, clear water.",
+          "query": "hedgehog glow"
+        },
+        {
+          "text": "Barnaby pushed the golden apple into the daylight, sharing its bright warmth with every shivering animal.",
+          "query": "hedgehog animals"
+        },
+        {
+          "text": "Even the smallest creature can protect the biggest wonders when they choose courage over fear.",
+          "query": "hedgehog forest"
+        },
+        {
+          "text": "If your friends were in trouble, would you be as brave as Barnaby?",
+          "query": "hedgehog smile"
+        }
+      ]
+    }
+  ],
+  "date": "2026-12-12",
+  "done": 1
+}
