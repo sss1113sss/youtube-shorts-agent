@@ -21,7 +21,12 @@ _last_call = [0.0]
 
 
 def enabled() -> bool:
-    return os.getenv("AI_ART", "1").strip() not in ("0", "false", "no", "")
+    # Without a free key the anonymous tier answers ~1 request in 3 (HTTP 402): too slow and
+    # the video would mix drawn and stock pictures. So AI art runs only with POLLINATIONS_TOKEN.
+    flag = os.getenv("AI_ART", "auto").strip().lower()
+    if flag in ("0", "false", "no", "off"):
+        return False
+    return bool(os.getenv("POLLINATIONS_TOKEN", "").strip()) or flag in ("1", "true", "yes", "on")
 
 
 def draw(description: str, out: Path, seed: int, w: int = 768, h: int = 1344) -> bool:
