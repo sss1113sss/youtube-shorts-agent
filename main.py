@@ -16,7 +16,7 @@ from pathlib import Path
 
 from shorts_agent.captions import build_ass
 from shorts_agent.config import Config
-from shorts_agent.render import add_speaker, assemble, make_scene_clip
+from shorts_agent.render import add_badge, add_speaker, assemble, make_scene_clip
 from shorts_agent.visuals import fetch_clip
 from shorts_agent.voice import narrate_scene
 
@@ -70,18 +70,36 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
 
     # 3. Footage per scene
     clips, wavs, all_words, t0, used = [], [], [], 0.0, set()
+    from shorts_agent import aiart
+    art_on, art_fails, seed = [aiart.enabled()], [0], aiart.new_seed()
     for i, (scene, (wav, dur, words)) in enumerate(zip(script["scenes"], narration)):
         print(f"🎞  Scene {i + 1}/{len(script['scenes'])}: {scene['query']}")
         colour = CHARACTERS[scene["speaker"]][2] if scene.get("speaker") in CHARACTERS else None
         all_words += [[s + t0, e + t0, w] + ([colour] if colour else []) for s, e, w in words]
-        src = fetch_clip(scene["query"], cfg.pexels_api_key, workdir, i, used, dur,
-                         style=style)
+        src = None
+        if art_on[0] and style == "cartoon":
+            pic = workdir / f"ai_{i}.jpg"
+            desc = scene.get("image") or f"{scene['query']}, illustrating: {scene['text']}"
+            if aiart.draw(desc, pic, seed):
+                src, art_fails[0] = pic, 0
+            else:
+                art_fails[0] += 1
+                if art_fails[0] >= 2:
+                    print("   AI art is not answering: Pixabay for the rest of this video")
+                    art_on[0] = False
+        if not src:
+            src = fetch_clip(scene["query"], cfg.pexels_api_key, workdir, i, used, dur,
+                             style=style)
         if not src:
             print("   (no visual found, using gradient background)")
         clip = workdir / f"scene_{i}.mp4"
         if scene.get("speaker") in CHARACTERS:
             base = workdir / f"scene_{i}_bg.mp4"
             make_scene_clip(cfg, src, dur, base)
+            if scene.get("badge"):
+                badged = workdir / f"scene_{i}_badge.mp4"
+                add_badge(cfg, base, scene["badge"], badged)
+                base = badged
             add_speaker(cfg, base, scene["speaker"], clip)
         else:
             make_scene_clip(cfg, src, dur, clip)
@@ -101,7 +119,7 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
 
     record = {"topic": script["topic"], "title": script["title"],
               "created": datetime.now(timezone.utc).isoformat(), "file": str(final),
-              "video_id": None, **(extra or {})}
+              "video_id": None, "kind": script.get("kind", "myth"), **(extra or {})}
 
     # 5. Upload
     if upload:
@@ -113,7 +131,25 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
     return record
 
 
-def regular_script(cfg: Config, history: list[dict], topic: str | None):
+def wants_story(history: list[dict]) -> bool:
+    """Alternate: a true money story, then a myth-check episode, then a story..."""
+    mode = os.getenv("STORY_FORMAT", "alternate").strip().lower()
+    if mode in ("always", "only"):
+        return True
+    if mode in ("0", "off", "never"):
+        return False
+    return (history[-1].get("kind") != "story") if history else True
+
+
+def regular_script(cfg: Config, history: list[dict], topic: str | None, kind: str = ""):
+    if (kind == "story" or (kind != "myth" and wants_story(history))) \
+            and os.getenv("VIDEO_FORMAT", "dialogue") == "dialogue":
+        from shorts_agent.story import write_story
+        from shorts_agent.trends import viral_examples
+        examples = [] if topic else viral_examples("stories")
+        print("✍  Writing a true money story with AI… (Ollie tells, Buddy reacts)")
+        script = write_story(cfg, [h["topic"] for h in history], topic, examples=examples)
+        return script, "cartoon", "27", {"rubric": "stories"}
     from shorts_agent.plan import pick_rubric
     from shorts_agent.writer import write_script
     name, niche, style, category = pick_rubric(history)
@@ -158,6 +194,8 @@ def main():
     p.add_argument("--topic", help="force a topic instead of letting the agent choose")
     p.add_argument("--script-file", help="use a ready script.json (skips the AI step)")
     p.add_argument("--count", type=int, default=1, help="how many Shorts to make")
+    p.add_argument("--kind", choices=["", "story", "myth"], default=os.getenv("KIND", "").strip(),
+                   help="force a true money story or a myth-check episode (default: alternate)")
     p.add_argument("--mode", choices=["auto", "normal", "story", "storyday", "slot"],
                    default=(os.getenv("MODE") or "auto").strip().lower(),
                    help="auto: a story every few days, otherwise a rotating rubric; "
@@ -225,7 +263,8 @@ def main():
             story = False if args.mode == "story" else story
         else:
             script, style, category, extra = regular_script(cfg, history,
-                                                            args.topic if n == 0 else None)
+                                                            args.topic if n == 0 else None,
+                                                            kind=args.kind)
             record = make_short(cfg, script, upload, style, category, extra)
         history.append(record)
         save_history(cfg, history)

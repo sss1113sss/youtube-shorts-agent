@@ -94,3 +94,22 @@ def assemble(cfg: Config, workdir: Path, scene_clips: list[Path], voice_wavs: li
          "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
          "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
          "-movflags", "+faststart", str(out.resolve())], cwd=workdir)
+
+
+BADGE_FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+
+
+def add_badge(cfg: Config, clip: Path, text: str, out: Path):
+    """A year / counter / amount label in the top-left corner ("2005", "TRADE #5")."""
+    if not text or not Path(BADGE_FONT).exists():
+        clip.replace(out)
+        return
+    tf = out.with_suffix(".badge.txt")
+    tf.write_text(text.replace("->", "→"), encoding="utf-8")
+    fs = 64 if len(text) <= 8 else 52
+    run(["ffmpeg", "-y", "-i", str(clip), "-vf",
+         f"drawtext=fontfile={BADGE_FONT}:textfile={tf}:fontsize={fs}:fontcolor=0x2b1d0e:"
+         f"box=1:boxcolor=0xF6E7C1@0.96:boxborderw=22:x=70:y=250:"
+         f"alpha='min(t/0.25,1)'",
+         "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p",
+         str(out)])

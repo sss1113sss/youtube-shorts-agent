@@ -24,6 +24,7 @@ SEARCH_TERMS = {
     "mind": "psychology tricks daily life",
     "origins": "surprising origin of everyday things",
     "tech": "tech myths debunked",
+    "stories": "true money story animated",
 }
 
 

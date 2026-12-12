@@ -16,7 +16,7 @@ CHARACTERS = {
 }
 CLOSING = "Buddy believes the label. Owls read the fine print. Follow and stay sharp!"
 
-SYSTEM = """You are the head writer of "Tiny Big World", an English YouTube Shorts channel with
+SYSTEM = """You are the head writer of "Ollie Checks", an English YouTube Shorts channel with
 two cartoon hosts:
 - BUDDY, a cheerful, naive raccoon who believes labels, ads, habits and things "everybody knows".
 - OLLIE, a calm, witty owl professor who checks everything and explains how it really works.
