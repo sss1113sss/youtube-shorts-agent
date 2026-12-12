@@ -62,7 +62,16 @@ def _kokoro_say(text: str, out_wav: Path, voice: str | None = None):
             if not path.exists():
                 print(f"   downloading Kokoro file {name}…")
                 import urllib.request
-                urllib.request.urlretrieve(url, path)
+                tmp = path.with_suffix(".part")  # never leave (or cache) a half file
+                for attempt in range(3):
+                    try:
+                        urllib.request.urlretrieve(url, tmp)
+                        tmp.replace(path)
+                        break
+                    except Exception:
+                        if attempt == 2:
+                            raise
+                        time.sleep(10 * (attempt + 1))
         _kokoro = Kokoro(str(KOKORO_DIR / "kokoro-v1.0.int8.onnx"), str(KOKORO_DIR / "voices-v1.0.bin"))
     samples, sr = _kokoro.create(text, voice=voice or KOKORO_VOICE, speed=KOKORO_SPEED,
                                  lang="en-us")
