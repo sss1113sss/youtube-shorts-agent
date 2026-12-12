@@ -41,8 +41,26 @@ def _picture_clip(cfg: Config, picture: Path, duration: float, out: Path):
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p", str(out)])
 
 
+CHARACTER_DIR = Path(__file__).resolve().parent.parent / "assets" / "characters"
+
+
+def add_speaker(cfg: Config, clip: Path, speaker: str, out: Path):
+    """Put the speaking character (600x700 card with name tag) on the scene, gently bobbing
+    as if talking. The picture behind stays the illustration of what is being said."""
+    card = CHARACTER_DIR / f"{speaker}.png"
+    if not card.exists():
+        clip.replace(out)
+        return
+    w = int(cfg.width * 0.5)  # 540 px wide card
+    run(["ffmpeg", "-y", "-i", str(clip), "-i", str(card), "-filter_complex",
+         f"[1:v]scale={w}:-1,format=rgba[c];"
+         f"[0:v][c]overlay=x=(W-w)/2:y=H*0.53+14*abs(sin(t*7)):eval=frame[v]",
+         "-map", "[v]", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
+         "-pix_fmt", "yuv420p", str(out)])
+
+
 def assemble(cfg: Config, workdir: Path, scene_clips: list[Path], voice_wavs: list[Path],
-             ass_file: Path, out: Path):
+             ass_file: Path, out: Path, badge: bool = True):
     # 1) join scene videos and narration
     (workdir / "videos.txt").write_text("".join(f"file '{p.name}'\n" for p in scene_clips))
     (workdir / "voices.txt").write_text("".join(f"file '{p.name}'\n" for p in voice_wavs))
@@ -61,13 +79,18 @@ def assemble(cfg: Config, workdir: Path, scene_clips: list[Path], voice_wavs: li
     else:
         audio = "[1:a]anull[a]"
 
-    # 3) burn captions, add the owl mascot badge (top-left), mix audio, encode for YouTube
-    from shorts_agent.mascot import owl_png
-    owl_index = inputs.count("-i")
-    inputs += ["-i", owl_png(workdir).name]
+    # 3) burn captions, add the owl mascot badge (top-left; not in dialogue videos, where
+    #    Ollie is on screen anyway), mix audio, encode for YouTube
+    if badge:
+        from shorts_agent.mascot import owl_png
+        owl_index = inputs.count("-i")
+        inputs += ["-i", owl_png(workdir).name]
+        video = (f"[0:v]subtitles={ass_file.name}[s];[{owl_index}:v]format=rgba[o];"
+                 f"[s][o]overlay=40:120[v]")
+    else:
+        video = f"[0:v]subtitles={ass_file.name}[v]"
     run(["ffmpeg", "-y", *inputs, "-filter_complex",
-         f"[0:v]subtitles={ass_file.name}[s];[{owl_index}:v]format=rgba[o];"
-         f"[s][o]overlay=40:120[v];{audio}",
+         f"{video};{audio}",
          "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
          "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
          "-movflags", "+faststart", str(out.resolve())], cwd=workdir)

@@ -15,15 +15,15 @@ from datetime import datetime, timedelta, timezone
 VIRAL_JSON = "https://raw.githubusercontent.com/sss1113sss/sss1113sss.github.io/main/stats/viral.json"
 
 SEARCH_TERMS = {
-    "space": "space facts",
-    "animals": "animal facts",
-    "ocean": "deep ocean facts",
-    "science": "science facts explained",
-    "body": "human body facts",
-    "history": "history facts",
-    "inventions": "invention history facts",
-    "wonders": "amazing places on earth",
-    "mysteries": "unsolved mysteries",
+    "habits": "everyday habits you do wrong",
+    "labels": "product label trick",
+    "marketing": "marketing tricks psychology",
+    "food": "food myths debunked",
+    "body": "body myths debunked",
+    "money": "money traps everyday",
+    "mind": "psychology tricks daily life",
+    "origins": "surprising origin of everyday things",
+    "tech": "tech myths debunked",
 }
 
 

@@ -7,22 +7,25 @@ from pathlib import Path
 
 # name, niche for the writer, visual style, YouTube category id
 RUBRICS = [
-    ("space", "Space and astronomy: mind-blowing, accurate facts about planets, stars, "
-              "black holes and space missions", "cartoon", "28"),
-    ("animals", "Amazing animals: surprising real abilities and behaviors of animals", "cartoon", "15"),
-    ("ocean", "The deep ocean: strange sea creatures and secrets of the sea", "cartoon", "15"),
-    ("science", "Everyday science: why everyday things work the way they do, "
-                "explained simply (physics, chemistry, weather)", "cartoon", "28"),
-    ("body", "Your brain and body: surprising, well-established facts about how humans "
-             "think, feel and work", "cartoon", "27"),
-    ("history", "History in cartoons: fun, accurate stories about ancient civilizations, "
-                "explorers and turning points of world history", "cartoon", "27"),
-    ("inventions", "Inventions: the surprising origin stories of everyday objects and "
-                   "famous inventions", "cartoon", "28"),
-    ("wonders", "Wonders of the world: the biggest, deepest, oldest and strangest real places "
-                "on Earth", "cartoon", "19"),
-    ("mysteries", "Real mysteries: well-documented unsolved puzzles and strange events, "
-                  "told carefully without conspiracy claims", "cartoon", "27"),
+    # Dialogue episodes (Buddy believes, Ollie checks). All education category (27).
+    ("habits", "Everyday habits: things almost everyone does every day without knowing "
+               "why, or that work differently than people think", "cartoon", "27"),
+    ("labels", "Labels and names: product names, package words and symbols that make people "
+               "believe something the product does not actually promise", "cartoon", "27"),
+    ("marketing", "Marketing tricks: well-documented sales and pricing tricks shops and ads use "
+                  "on everyday shoppers (decoy prices, fake urgency, packaging)", "cartoon", "27"),
+    ("food", "Food myths: popular beliefs about food and cooking versus what science shows",
+     "cartoon", "27"),
+    ("body", "Body myths: popular beliefs about the human body versus well-established science "
+             "(safe, general facts only)", "cartoon", "27"),
+    ("money", "Money traps: everyday spending habits and offers that quietly cost more than "
+              "people think (general facts, no investment advice)", "cartoon", "27"),
+    ("mind", "Mind tricks: well-studied psychology effects that fool everyone in daily life",
+     "cartoon", "27"),
+    ("origins", "Origins of everyday things: the surprising true history behind ordinary "
+                "objects and traditions people take for granted", "cartoon", "27"),
+    ("tech", "Tech myths: popular beliefs about phones, computers and the internet versus "
+             "how they really work", "cartoon", "27"),
 ]
 
 STORY_CATEGORY = "1"  # Film & Animation

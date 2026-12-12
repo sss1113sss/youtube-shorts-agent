@@ -16,7 +16,7 @@ from pathlib import Path
 
 from shorts_agent.captions import build_ass
 from shorts_agent.config import Config
-from shorts_agent.render import assemble, make_scene_clip
+from shorts_agent.render import add_speaker, assemble, make_scene_clip
 from shorts_agent.visuals import fetch_clip
 from shorts_agent.voice import narrate_scene
 
@@ -55,24 +55,36 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
     # 2. Voice for every scene (one voice for the whole video)
     from shorts_agent import voice as tts
     tts.engines_used.clear()
-    narration = [narrate_scene(sc["text"], cfg.voice, cfg.voice_rate, workdir, i)
-                 for i, sc in enumerate(script["scenes"])]
+    from shorts_agent.dialogue import CHARACTERS
+    dialogue = script.get("format") == "dialogue"
+
+    def voice_all():
+        return [narrate_scene(sc["text"], cfg.voice, cfg.voice_rate, workdir, i,
+                              CHARACTERS[sc["speaker"]][1] if sc.get("speaker") in CHARACTERS
+                              else None)
+                for i, sc in enumerate(script["scenes"])]
+    narration = voice_all()
     if len(tts.engines_used) > 1:
         print("   re-voicing all scenes so the whole video has the same voice")
-        narration = [narrate_scene(sc["text"], cfg.voice, cfg.voice_rate, workdir, i)
-                     for i, sc in enumerate(script["scenes"])]
+        narration = voice_all()
 
     # 3. Footage per scene
     clips, wavs, all_words, t0, used = [], [], [], 0.0, set()
     for i, (scene, (wav, dur, words)) in enumerate(zip(script["scenes"], narration)):
         print(f"🎞  Scene {i + 1}/{len(script['scenes'])}: {scene['query']}")
-        all_words += [[s + t0, e + t0, w] for s, e, w in words]
+        colour = CHARACTERS[scene["speaker"]][2] if scene.get("speaker") in CHARACTERS else None
+        all_words += [[s + t0, e + t0, w] + ([colour] if colour else []) for s, e, w in words]
         src = fetch_clip(scene["query"], cfg.pexels_api_key, workdir, i, used, dur,
                          style=style)
         if not src:
             print("   (no visual found, using gradient background)")
         clip = workdir / f"scene_{i}.mp4"
-        make_scene_clip(cfg, src, dur, clip)
+        if scene.get("speaker") in CHARACTERS:
+            base = workdir / f"scene_{i}_bg.mp4"
+            make_scene_clip(cfg, src, dur, base)
+            add_speaker(cfg, base, scene["speaker"], clip)
+        else:
+            make_scene_clip(cfg, src, dur, clip)
         clips.append(clip)
         wavs.append(wav)
         t0 += dur
@@ -81,9 +93,10 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
     print("🎬 Rendering…")
     ass = workdir / "subs.ass"
     ass.write_text(build_ass(all_words, cfg.width, cfg.height, cfg.font,
-                             hook=script["scenes"][0]["text"] if script.get("scenes") else None), encoding="utf-8")
+                             hook=script["scenes"][0]["text"] if script.get("scenes") else None,
+                             dialogue=dialogue), encoding="utf-8")
     final = workdir / "final.mp4"
-    assemble(cfg, workdir, clips, wavs, ass, final)
+    assemble(cfg, workdir, clips, wavs, ass, final, badge=not dialogue)
     print(f"   ✓ {final}  ({t0:.1f} s)")
 
     record = {"topic": script["topic"], "title": script["title"],
@@ -111,8 +124,13 @@ def regular_script(cfg: Config, history: list[dict], topic: str | None):
     if examples:
         print(f"   proven ideas: {len(examples)} viral Shorts, e.g. {examples[0]}")
     print(f"✍  Writing script with AI… (rubric: {name})")
-    script = write_script(cfg, [h["topic"] for h in history], topic, niche=niche,
-                          visual_style=style, examples=examples)
+    if os.getenv("VIDEO_FORMAT", "dialogue") == "dialogue":
+        from shorts_agent.dialogue import write_dialogue
+        script = write_dialogue(cfg, [h["topic"] for h in history], topic, niche=niche,
+                                examples=examples)
+    else:
+        script = write_script(cfg, [h["topic"] for h in history], topic, niche=niche,
+                              visual_style=style, examples=examples)
     return script, style, category, {"rubric": name}
 
 

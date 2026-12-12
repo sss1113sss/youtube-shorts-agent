@@ -51,7 +51,7 @@ async def _edge(text: str, voice: str, rate: str, out_mp3: Path):
     return words
 
 
-def _kokoro_say(text: str, out_wav: Path):
+def _kokoro_say(text: str, out_wav: Path, voice: str | None = None):
     global _kokoro
     import soundfile as sf
     from kokoro_onnx import Kokoro
@@ -64,7 +64,8 @@ def _kokoro_say(text: str, out_wav: Path):
                 import urllib.request
                 urllib.request.urlretrieve(url, path)
         _kokoro = Kokoro(str(KOKORO_DIR / "kokoro-v1.0.int8.onnx"), str(KOKORO_DIR / "voices-v1.0.bin"))
-    samples, sr = _kokoro.create(text, voice=KOKORO_VOICE, speed=KOKORO_SPEED, lang="en-us")
+    samples, sr = _kokoro.create(text, voice=voice or KOKORO_VOICE, speed=KOKORO_SPEED,
+                                 lang="en-us")
     sf.write(str(out_wav), samples, sr)
 
 
@@ -95,13 +96,14 @@ def _even_timings(text: str, duration: float):
     return out
 
 
-def _synthesize(text: str, voice: str, rate: str, workdir: Path, idx: int):
+def _synthesize(text: str, voice: str, rate: str, workdir: Path, idx: int,
+                kokoro_voice: str | None = None):
     """Returns (raw audio path, word timings or [])."""
     global _edge_broken, _kokoro_broken
     if TTS_ENGINE in ("auto", "kokoro") and not _kokoro_broken:
         raw = workdir / f"voice_{idx}_kokoro.wav"
         try:
-            _kokoro_say(text, raw)
+            _kokoro_say(text, raw, kokoro_voice)
             engines_used.add("kokoro")
             return raw, []
         except Exception as e:
@@ -130,9 +132,11 @@ def _synthesize(text: str, voice: str, rate: str, workdir: Path, idx: int):
     return raw, []
 
 
-def narrate_scene(text: str, voice: str, rate: str, workdir: Path, idx: int):
-    """Returns (wav_path, duration, word_timings relative to scene start)."""
-    raw, words = _synthesize(text, voice, rate, workdir, idx)
+def narrate_scene(text: str, voice: str, rate: str, workdir: Path, idx: int,
+                  kokoro_voice: str | None = None):
+    """Returns (wav_path, duration, word_timings relative to scene start).
+    kokoro_voice: a Kokoro voice for this line (dialogue videos give each character its own)."""
+    raw, words = _synthesize(text, voice, rate, workdir, idx, kokoro_voice)
     wav = workdir / f"voice_{idx}.wav"
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw),
