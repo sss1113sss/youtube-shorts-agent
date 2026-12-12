@@ -67,10 +67,10 @@ Topics already published (do NOT repeat or closely overlap them):
 {history}
 
 {topic_line}
-
+{examples_block}
 Write ONE new Short. Requirements:
-- 4 to 6 scenes. Total narration: 55 to 80 words (spoken length ~20-30 seconds).
-  Count the words before answering.
+- 6 to 8 scenes, each scene ONE short sentence (fast, dynamic cuts every ~3 seconds).
+  Total narration: 55 to 80 words (spoken length ~20-30 seconds). Count the words.
 - Scene 1 is the HOOK: one punchy sentence of at most 10 words that makes people stop
   scrolling — a shocking fact, a bold claim or a direct question to the viewer
   (e.g. "This cave can kill you in ten minutes."). Never start with "Did you know",
@@ -78,7 +78,10 @@ Write ONE new Short. Requirements:
 - Every next sentence must add a new surprising detail; no filler. End with a short
   twist or a question that makes people want to rewatch or comment.
 - Simple spoken language, short sentences, no emojis, no hashtags in narration.
-- The last scene ends with a short question to the viewer that invites comments.
+- LOOP: write the last sentence so that it flows naturally back into the first sentence
+  when the Short replays (viewers rewatch without noticing the restart), e.g. last line
+  "...and that is exactly why" + first line "This cave can kill you in ten minutes."
+  Do not end with a goodbye.
 - For every scene give a visual search query: {visual_hint}
   Never use names of real people in queries.
 - title: max 70 characters, curiosity-driven, no clickbait lies, ends with " #Shorts".
@@ -114,8 +117,8 @@ def _extract_json(text: str) -> dict:
 def _problems(script: dict) -> list[str]:
     issues = []
     scenes = script.get("scenes") or []
-    if not 3 <= len(scenes) <= 7:
-        issues.append(f"Use 4-6 scenes (you used {len(scenes)}).")
+    if not 5 <= len(scenes) <= 9:
+        issues.append(f"Use 6-8 scenes, one short sentence each (you used {len(scenes)}).")
     words = sum(len(s.get("text", "").split()) for s in scenes)
     if not 45 <= words <= 95:
         issues.append(f"Total narration must be 55-80 words (you wrote {words}).")
@@ -132,15 +135,23 @@ def _problems(script: dict) -> list[str]:
 
 
 def write_script(cfg: Config, past_topics: list[str], forced_topic: str | None = None,
-                 niche: str | None = None, visual_style: str | None = None) -> dict:
+                 niche: str | None = None, visual_style: str | None = None,
+                 examples: list[str] | None = None) -> dict:
     client, model = _client(cfg)
     history = "\n".join(f"- {t}" for t in past_topics[-60:]) or "- (none yet)"
     topic_line = (f"The topic for this video is: {forced_topic}" if forced_topic
                   else "Choose the topic yourself: pick something surprising and broadly appealing.")
     visual_hint = VISUAL_HINTS.get(visual_style or cfg.visual_style, VISUAL_HINTS["stock"])
+    examples_block = ""
+    if examples and not forced_topic:
+        examples_block = (
+            "\nProven ideas: these Shorts on this subject already got millions of views:\n"
+            + "\n".join(f"- {e}" for e in examples)
+            + "\nPick a topic and angle in the same spirit (what made these go viral), but write an"
+              " ORIGINAL script with your own facts and words. Never copy a title or script.\n")
     messages = [{"role": "user", "content": PROMPT.format(
         niche=niche or cfg.niche, language=cfg.language, history=history, topic_line=topic_line,
-        visual_hint=visual_hint)}]
+        visual_hint=visual_hint, examples_block=examples_block)}]
 
     for attempt in range(3):
         models = [model] + [m for m in FALLBACK_MODELS.get(cfg.llm_provider, []) if m != model]
