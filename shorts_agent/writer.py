@@ -147,8 +147,11 @@ def write_script(cfg: Config, past_topics: list[str], forced_topic: str | None =
         examples_block = (
             "\nProven ideas: these Shorts on this subject already got millions of views:\n"
             + "\n".join(f"- {e}" for e in examples)
-            + "\nPick a topic and angle in the same spirit (what made these go viral), but write an"
-              " ORIGINAL script with your own facts and words. Never copy a title or script.\n")
+            + "\nThe ones 'on a channel with N subscribers' are the strongest signal: small channels"
+              " whose video blew up, so the IDEA did the work, not the channel size."
+              "\nFind the common formula of these hits, then make a NEW variation of it that none of them"
+              " has done yet (be the first). Write an ORIGINAL script with your own facts and words;"
+              " never copy a title or script. Never use real people's names.\n")
     messages = [{"role": "user", "content": PROMPT.format(
         niche=niche or cfg.niche, language=cfg.language, history=history, topic_line=topic_line,
         visual_hint=visual_hint, examples_block=examples_block)}]
@@ -163,6 +166,7 @@ def write_script(cfg: Config, past_topics: list[str], forced_topic: str | None =
         except (ValueError, json.JSONDecodeError) as e:
             script, issues = None, [f"Invalid JSON: {e}"]
         if not issues:
+            script = _edit_pass(client, models, script)
             if not script["title"].lower().rstrip().endswith("#shorts"):
                 script["title"] = script["title"].rstrip()[:90] + " #Shorts"
             return script
@@ -171,6 +175,43 @@ def write_script(cfg: Config, past_topics: list[str], forced_topic: str | None =
                      {"role": "user", "content": "Fix these problems and return the full JSON again: "
                                                  + " ".join(issues)}]
     raise RuntimeError("Could not get a valid script after 3 attempts")
+
+
+EDITOR_PROMPT = """You are a strict editor of viral YouTube Shorts. Improve this script so more
+viewers watch it to the end and rewatch it. Keep the same topic and the same JSON shape.
+
+Check and fix:
+- Scene 1: would a scrolling viewer stop? Make it shorter and more shocking or curious
+  (at most 10 words). No "Did you know", no greetings.
+- Cut every filler word; each scene one short sentence with a new surprising detail.
+- Facts must be true; remove anything doubtful.
+- The last sentence must lead naturally back into the first one (seamless loop).
+- Title: curiosity-driven, max 70 characters, no lies.
+- Keep 6-8 scenes and 55-80 words in total. Keep or improve every "query".
+
+Script:
+{script}
+
+Return ONLY the improved JSON."""
+
+
+def _edit_pass(client, models, script: dict) -> dict:
+    """Second pass: an 'editor' sharpens the hook, cuts filler and checks the loop.
+    Falls back to the first draft if the edit is broken."""
+    try:
+        raw = _chat(client, models, [{"role": "system", "content": SYSTEM},
+                                     {"role": "user", "content": EDITOR_PROMPT.format(
+                                         script=json.dumps(script, ensure_ascii=False))}])
+        raw = re.sub(r"<think>.*?</think>", "", raw, flags=re.DOTALL)
+        edited = _extract_json(raw)
+        if _problems(edited):
+            print("   editor pass: result not valid, keeping the first draft")
+            return script
+        print(f"   editor pass: hook \"{edited['scenes'][0]['text']}\"")
+        return edited
+    except Exception as e:  # never lose a video because of the editor
+        print(f"   editor pass skipped: {type(e).__name__}")
+        return script
 
 
 SERIES_PROMPT = """Create a short ORIGINAL animated story for the whole family, told in 3 parts.
