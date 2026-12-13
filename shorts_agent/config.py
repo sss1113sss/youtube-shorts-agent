@@ -38,7 +38,7 @@ class Config:
     # --- Visuals ---
     pexels_api_key: str = field(default_factory=lambda: _env("PEXELS_API_KEY"))
     font: str = field(default_factory=lambda: _env("SUBTITLE_FONT", "DejaVu Sans"))
-    music_volume: float = field(default_factory=lambda: float(_env("MUSIC_VOLUME", "0.08")))
+    music_volume: float = field(default_factory=lambda: float(_env("MUSIC_VOLUME", "0.11")))
 
     # --- YouTube ---
     privacy_status: str = field(default_factory=lambda: _env("PRIVACY_STATUS", "public"))
