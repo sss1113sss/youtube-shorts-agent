@@ -2,7 +2,7 @@ name: Analyze reference music
 on:
   workflow_dispatch:
     inputs:
-      urls: {description: "space-separated video or channel-shorts URLs", required: true}
+      urls: {description: "space-separated video or channel-shorts URLs", required: false, default: ""}
 permissions:
   contents: write
 jobs:
@@ -24,6 +24,7 @@ jobs:
             yt-dlp -q --no-warnings -I 1:2 -f bestaudio -x --audio-format wav \
               --write-info-json -o "ref/%(id)s.%(ext)s" "$u" || echo "download failed: $u"
           done
+          for f in data/music-analysis/*.webm; do [ -e "$f" ] || continue; b=$(basename "$f" .webm); ffmpeg -loglevel error -y -i "$f" -ar 44100 "ref/$b.wav"; echo "{\"id\": \"$b\", \"title\": \"local sample\"}" > "ref/$b.info.json"; done
           ls ref
           for w in ref/*.wav; do python -m demucs --two-stems=vocals -n htdemucs -o sep "$w" || true; done
           python - <<'PY'
@@ -68,4 +69,5 @@ jobs:
           PY
       - run: |
           git config user.name github-actions && git config user.email actions@github.com
+          for d in sep/htdemucs/*/; do b=$(basename "$d"); ffmpeg -loglevel error -y -i "$d/no_vocals.wav" -c:a libmp3lame -b:a 192k "data/music-analysis/$b-music.mp3" || true; done
           git add data/music-analysis && git commit -m "Music analysis" && git pull --rebase origin main && git push
