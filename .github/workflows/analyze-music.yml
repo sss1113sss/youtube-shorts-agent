@@ -1,0 +1,71 @@
+name: Analyze reference music
+on:
+  workflow_dispatch:
+    inputs:
+      urls: {description: "space-separated video or channel-shorts URLs", required: true}
+permissions:
+  contents: write
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - run: pip install -q yt-dlp librosa matplotlib demucs soundfile
+      - name: Download, separate, analyze
+        env:
+          URLS: ${{ inputs.urls }}
+        run: |
+          mkdir -p ref data/music-analysis
+          for u in $URLS; do
+            yt-dlp -q --no-warnings -I 1:2 -f bestaudio -x --audio-format wav \
+              --write-info-json -o "ref/%(id)s.%(ext)s" "$u" || echo "download failed: $u"
+          done
+          ls ref
+          for w in ref/*.wav; do python -m demucs --two-stems=vocals -n htdemucs -o sep "$w" || true; done
+          python - <<'PY'
+          import glob, json, os, numpy as np, librosa, matplotlib
+          matplotlib.use("Agg"); import matplotlib.pyplot as plt, librosa.display
+          out = {}
+          for info in glob.glob("ref/*.info.json"):
+              d = json.load(open(info)); vid = d["id"]
+              meta = {k: d.get(k) for k in ("title", "channel", "duration", "track", "artist", "album", "creator", "alt_title")}
+              stem = glob.glob(f"sep/htdemucs/{vid}/no_vocals.wav")
+              if not stem: out[vid] = meta; continue
+              y, sr = librosa.load(stem[0], sr=22050, mono=True)
+              tempo, _ = librosa.beat.beat_track(y=y, sr=sr)
+              chroma = librosa.feature.chroma_cqt(y=y, sr=sr).mean(1)
+              names = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"]
+              maj = np.array([6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88]); mnr = np.array([6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17])
+              keys = [(np.corrcoef(np.roll(maj,i),chroma)[0,1], names[i]+" major") for i in range(12)] + [(np.corrcoef(np.roll(mnr,i),chroma)[0,1], names[i]+" minor") for i in range(12)]
+              rms = librosa.feature.rms(y=y)[0]
+              cent = librosa.feature.spectral_centroid(y=y, sr=sr)[0]
+              onset = librosa.onset.onset_strength(y=y, sr=sr)
+              S = np.abs(librosa.stft(y, n_fft=4096)); freqs = librosa.fft_frequencies(sr=sr, n_fft=4096)
+              band = lambda a,b: float(S[(freqs>=a)&(freqs<b)].mean())
+              # dominant pitches over time (melody sketch)
+              cq = np.abs(librosa.cqt(y, sr=sr, hop_length=2048, fmin=librosa.note_to_hz("C2"), n_bins=72))
+              top = [librosa.midi_to_note(36+int(np.argmax(cq[:,i]))) for i in range(0, cq.shape[1], 4)]
+              meta.update(tempo=float(np.atleast_1d(tempo)[0]), key=sorted(keys)[-3:], chroma=dict(zip(names, map(lambda v: round(float(v),3), chroma))),
+                          loudness_db=float(20*np.log10(rms.mean()+1e-9)), rms_var=float(rms.std()/(rms.mean()+1e-9)),
+                          centroid_hz=float(cent.mean()), onset_rate=float((librosa.onset.onset_detect(y=y, sr=sr)).size/(len(y)/sr)),
+                          bands={"sub<60":band(20,60),"bass60-250":band(60,250),"low-mid250-1k":band(250,1000),"mid1-4k":band(1000,4000),"high4k+":band(4000,11000)},
+                          melody_sketch=top[:120])
+              # music level vs voice
+              v, _ = librosa.load(f"sep/htdemucs/{vid}/vocals.wav", sr=22050, mono=True)
+              meta["music_minus_voice_db"] = float(20*np.log10((np.sqrt((y**2).mean())+1e-9)/(np.sqrt((v**2).mean())+1e-9)))
+              out[vid] = meta
+              fig, ax = plt.subplots(2,1, figsize=(14,8))
+              D = librosa.amplitude_to_db(np.abs(librosa.stft(y[:sr*40])), ref=np.max)
+              librosa.display.specshow(D, sr=sr, x_axis="time", y_axis="log", ax=ax[0]); ax[0].set_title(vid+" music stem, first 40 s")
+              librosa.display.specshow(librosa.amplitude_to_db(cq[:, :int(40*sr/2048)], ref=np.max), sr=sr, hop_length=2048, x_axis="time", y_axis="cqt_note", fmin=librosa.note_to_hz("C2"), ax=ax[1])
+              plt.tight_layout(); plt.savefig(f"data/music-analysis/{vid}.png", dpi=70)
+          json.dump(out, open("data/music-analysis/analysis.json","w"), ensure_ascii=False, indent=1)
+          print(json.dumps({k:{kk:vv for kk,vv in v.items() if kk!="melody_sketch"} for k,v in out.items()}, ensure_ascii=False, indent=1))
+          PY
+      - run: |
+          git config user.name github-actions && git config user.email actions@github.com
+          git add data/music-analysis && git commit -m "Music analysis" && git pull --rebase origin main && git push
