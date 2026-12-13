@@ -21,7 +21,16 @@ def _local(ts: str) -> datetime:
     return datetime.fromisoformat(ts).astimezone(TZ)
 
 
+DAY_START = timedelta(hours=3)  # a late 23:17 video finished after midnight still counts for that day
+
+
+def _day(t: datetime):
+    return (t - DAY_START).date()
+
+
 def _due(times: list[str], now: datetime) -> int:
+    if now.hour < DAY_START.seconds // 3600:  # after midnight: still yesterday's plan, all due
+        return len(times)
     return sum(1 for t in times if now.strftime("%H:%M") >= t)
 
 
@@ -33,9 +42,9 @@ def is_story_day(day) -> bool:
 def decide(history: list[dict], series: dict | None, now: datetime | None = None) -> str:
     """'story', 'normal' or 'none'."""
     now = (now or datetime.now(timezone.utc)).astimezone(TZ)
-    today = now.date()
+    today = _day(now)
     published = [r for r in history if r.get("video_id") and r.get("created")
-                 and _local(r["created"]).date() == today]
+                 and _day(_local(r["created"])) == today]
 
     if is_story_day(today):
         done = series.get("done", 0) if series and series.get("date") == today.isoformat() else 0
