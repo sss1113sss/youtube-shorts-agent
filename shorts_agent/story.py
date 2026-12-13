@@ -11,10 +11,12 @@ from .config import Config
 from .dialogue import CHARACTERS, CLOSING, SYSTEM
 from .writer import FALLBACK_MODELS, _chat, _client, _extract_json
 
-STORY_NICHE = ("True stories about money, business, inventions and human decisions: famous "
-               "trades and deals, lucky and unlucky choices, scams that fooled millions, "
-               "hyperinflation and money history, people who said no to a fortune, tiny ideas "
-               "that made millions. Only real, well-documented events.")
+STORY_NICHE = ("True stories about money, business, marketing and human psychology: how famous "
+               "companies and products really started, founders who lost everything to a handshake, "
+               "marketing tricks that changed what everyone buys, bans that made things famous, "
+               "people who started late and won, famous trades and deals, scams that fooled millions, "
+               "money history. Each story reveals a detail people usually don't know and ends with a "
+               "lesson about how WE think and decide. Only real, well-documented events.")
 
 PROMPT = """Theme: {niche}
 {topic_line}
@@ -22,29 +24,37 @@ PROMPT = """Theme: {niche}
 Do NOT repeat any of these previous topics:
 {history}
 
-Write ONE story episode in English, 55-75 seconds when read aloud.
+Write ONE story episode in English, 100-140 seconds when read aloud (long Shorts work best
+for true stories: viewers stay to the end if every line moves the story).
 
 Format: Ollie the owl tells Buddy the raccoon a TRUE story. Buddy reacts like the viewer.
 1. OLLIE opens with the most surprising fact of the story as the hook (max 12 words),
    e.g. "In 2005, a man traded one red paperclip for a house."
 2. BUDDY reacts in disbelief (max 6 words).
 3. OLLIE tells the story step by step, in order, with concrete years, amounts, places and
-   counters (trade #1, day 3, $1 -> $50,000). 7-11 short lines. Buddy interrupts 2-3 times with
-   short funny reactions or the question viewers have.
+   counters (trade #1, day 3, $1 -> $50,000). Build tension: a promise, a deal, a mistake, a
+   turn. Buddy interrupts 4-6 times with short funny reactions or the question viewers have.
+   Around the middle add a mini cliffhanger ("And then one man walked in...").
 4. The TWIST: an unexpected, ironic or sad ending that is also true (what happened next).
-5. OLLIE ends with the one-line lesson about money or people, as a question or a sharp thought.
+5. OLLIE turns it to the viewer: the psychology behind it (why people fall for it, why it
+   works) in 1-2 lines, then ends with a direct question to the viewer that invites comments
+   ("Would you have signed?", "What are you not starting because you think it's too late?").
    (Do NOT write a sign-off: the closing line is added automatically.)
 
 Rules:
-- 13-19 lines, 140-200 words in total. Lines are short and spoken (max 22 words each).
+- 22-32 lines, 250-340 words in total. Lines are short and spoken (max 22 words each).
 - Only facts you are sure of. If you are not sure about a number or a date, leave it out.
   Never invent names, quotes or amounts. Private people only by first name, as in the press.
 - Every line has "image": a picture description for an illustrator, 10-25 English words, of the
   STORY moment (people, objects, place, era, mood), never Buddy or Ollie, never text or logos,
   never real brand names; describe people generically ("a young man in a 2005 hoodie").
+- Real companies and people may be named (it is history), but stay factual and fair: no insults,
+  no claims you are not sure of. Pictures still never show logos or brand names.
 - Lines where a year, a counter or an amount matters have "badge": max 14 characters
-  ("2005", "TRADE #5", "$1 -> $50,000", "DAY 3"). At most one badge per line, 4-8 in total.
-- Title: 2-5 words, intriguing, no clickbait lies (like "Paperclip to a House").
+  ("2005", "TRADE #5", "$1 -> $50,000", "DAY 3"). At most one badge per line, 5-10 in total.
+- Title: one punchy sentence, max 70 characters, a paradox or a "you" hook, true, no clickbait
+  lies. Examples of the style: "They sold you water from your own tap", "The ban that made a game
+  famous", "Two brothers trusted a handshake and lost everything".
 - Description: 1-2 sentences + 3-5 hashtags (#shorts #truestory #money ...).
 
 Return ONLY JSON:
@@ -55,7 +65,8 @@ Return ONLY JSON:
 EDITOR = """You are a strict editor of viral story Shorts. Improve this episode so more viewers
 watch to the end: the hook is the most shocking true fact (max 12 words), every line moves the
 story forward, numbers and years are concrete, Buddy's reactions are short and funny, the twist
-lands near the end. Remove anything you are not sure is true. Keep 13-19 lines, 140-200 words,
+lands near the end, the last line is a question to the viewer. Remove anything you are not sure
+is true. Keep 22-32 lines, 250-340 words,
 the same JSON shape, the same topic and the image/badge fields. Do not add a sign-off.
 
 Episode:
@@ -67,11 +78,11 @@ Return ONLY the improved JSON."""
 def _problems(s: dict) -> list[str]:
     issues = []
     lines = s.get("lines") or []
-    if not 11 <= len(lines) <= 21:
-        issues.append(f"Use 13-19 lines (you used {len(lines)}).")
+    if not 20 <= len(lines) <= 34:
+        issues.append(f"Use 22-32 lines (you used {len(lines)}).")
     words = sum(len(l.get("text", "").split()) for l in lines)
-    if not 125 <= words <= 215:
-        issues.append(f"Use 140-200 words in total (you wrote {words}).")
+    if not 230 <= words <= 360:
+        issues.append(f"Use 250-340 words in total (you wrote {words}).")
     for l in lines:
         if l.get("speaker") not in CHARACTERS or not l.get("text") or not l.get("image"):
             issues.append('Every line needs "speaker" ("buddy" or "ollie"), "text" and "image".')
@@ -82,8 +93,8 @@ def _problems(s: dict) -> list[str]:
         issues.append("The first line (hook) must be at most 12 words.")
     if any(len(str(l.get("badge") or "")) > 16 for l in lines):
         issues.append("Badges must be at most 14 characters.")
-    if not s.get("title") or len(s.get("title", "")) > 60:
-        issues.append("Title must be present and short (2-5 words).")
+    if not s.get("title") or len(s.get("title", "")) > 80:
+        issues.append("Title must be present and at most 70 characters.")
     return issues
 
 
