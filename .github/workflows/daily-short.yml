@@ -23,6 +23,11 @@ on:
         type: choice
         options: [auto, normal, story, slot]
         default: auto
+      animator:
+        description: "Animation service for this run (empty = the usual one)"
+        type: choice
+        options: ["", pollinations, openrouter, "off"]
+        default: ""
       preview:
         description: "Preview only: make the video but do NOT upload it to YouTube"
         type: boolean
@@ -103,7 +108,7 @@ jobs:
           OPENROUTER_VIDEO_MODEL: ${{ vars.OPENROUTER_VIDEO_MODEL || 'x-ai/grok-imagine-video-1.5-lite' }}
           OPENROUTER_ANIMATE_EVERY: ${{ vars.OPENROUTER_ANIMATE_EVERY || '1' }}  # every scene animated (2 videos a day)
           # Animation: Pollinations Seedance only (~1 cent/s, same key as the pictures); OpenRouter not used
-          VIDEO_ANIMATOR: ${{ vars.VIDEO_ANIMATOR || 'pollinations' }}  # Pollinations only (user, 12-14)
+          VIDEO_ANIMATOR: ${{ github.event.inputs.animator || vars.VIDEO_ANIMATOR || 'pollinations' }}  # Pollinations only (user, 12-14)
           POLL_VIDEO_MODEL: ${{ vars.POLL_VIDEO_MODEL || 'bytedance/seedance-1-pro-fast' }}
           POLL_ANIMATE_FIRST: ${{ vars.POLL_ANIMATE_FIRST || '2' }}
           POLL_ANIMATE_EVERY: ${{ vars.POLL_ANIMATE_EVERY || '2' }}
