@@ -123,5 +123,14 @@
     "published_id": "aaMEdehr0TM",
     "kind": "myth",
     "note": "extra trial upload; video_id left empty so it does not count as a scheduled slot"
+  },
+  {
+    "topic": "The One Red Paperclip experiment",
+    "title": "He started with one paperclip and traded for a house #Shorts",
+    "created": "2026-12-14T14:20:50.405366+00:00",
+    "file": "/home/runner/work/youtube-shorts-agent/youtube-shorts-agent/output/20261214-135759-the-one-red-paperclip-experiment/final.mp4",
+    "video_id": "pgkF5MF8N8Q",
+    "kind": "story",
+    "rubric": "stories"
   }
 ]
