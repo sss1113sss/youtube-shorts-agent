@@ -184,9 +184,12 @@ def pick_animator(anymodel, openrouter_video, pollinations_video, use_any):
     if choice in ("0", "off", "none"):
         return None
     poll = pollinations_video.Animator() if pollinations_video.enabled() else None
-    orr = openrouter_video.Animator() if openrouter_video.enabled() else None
+    orr = (openrouter_video.Animator() if openrouter_video.enabled()
+           and choice != "pollinations" else None)
     if choice == "openrouter" and orr:
         return orr
+    if choice == "pollinations":          # Pollinations only, no paid backup
+        return poll
     if choice == "anymodel" and use_any:
         return anymodel.Animator()
     if poll and poll.on:
