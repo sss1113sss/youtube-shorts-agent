@@ -1,0 +1,55 @@
+name: Publish a ready video from a release
+
+# Uploads a finished video to YouTube: publish a GitHub release whose tag starts with
+# "publish-" and attach final.mp4 and meta.json ({"title", "description", "tags"}).
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: startsWith(github.event.release.tag_name, 'publish-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install google-api-python-client google-auth-oauthlib python-dotenv
+
+      - name: Download the video
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p release
+          gh release download "${{ github.event.release.tag_name }}" -D release \
+            -p final.mp4 -p meta.json -R "${{ github.repository }}"
+          ls -la release
+
+      - name: Upload to YouTube
+        env:
+          PYTHONUNBUFFERED: "1"
+          YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          PRIVACY_STATUS: ${{ vars.PRIVACY_STATUS || 'public' }}
+        run: |
+          python3 - <<'EOF'
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0, ".")
+          from shorts_agent.config import Config
+          from shorts_agent.youtube import upload
+          meta = json.loads(Path("release/meta.json").read_text())
+          cfg = Config()
+          cfg.category_id = str(meta.get("category_id", "27"))
+          vid = upload(cfg, Path("release/final.mp4"), meta)
+          print(f"   ✓ https://youtube.com/shorts/{vid}")
+          EOF
