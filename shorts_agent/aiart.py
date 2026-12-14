@@ -113,7 +113,9 @@ def draw_cast(description: str, cast: list[str], out: Path, seed: int,
     who = "; ".join(f"{CAST[c]} (exactly as in reference picture {i + 1})"
                     for i, c in enumerate(cast) if c in CAST)
     prompt = (f"{description.strip().rstrip('.')}. Characters: {who}. Same 2D cartoon "
-              f"character design as the references, placed naturally in the scene. {STYLE}")[:1500]
+              f"character design as the references, placed naturally in the scene. Exactly "
+              f"{len(urls)} animal character(s) in the picture, each appears only once; all other "
+              f"people are ordinary humans with no animal features. {STYLE}")[:1500]
     params = {"width": w, "height": h, "seed": seed, "nologo": "true", "private": "true",
               "safe": "true", "image": "|".join(urls),
               "model": os.getenv("AI_ART_REF_MODEL", "black-forest-labs/flux.2-klein-4b")}
