@@ -101,7 +101,7 @@ jobs:
           ANYMODEL_API_KEY: ${{ secrets.ANYMODEL_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENROUTER_VIDEO_MODEL: ${{ vars.OPENROUTER_VIDEO_MODEL || 'x-ai/grok-imagine-video-1.5-lite' }}
-          OPENROUTER_ANIMATE_EVERY: ${{ vars.OPENROUTER_ANIMATE_EVERY || '1' }}
+          OPENROUTER_ANIMATE_EVERY: ${{ vars.OPENROUTER_ANIMATE_EVERY || '2' }}  # every 2nd scene animated: half the cost
           ANYMODEL_VIDEO_MODEL: ${{ vars.ANYMODEL_VIDEO_MODEL || 'xai/grok-imagine-video' }}
           ANYMODEL_ANIMATE: ${{ vars.ANYMODEL_ANIMATE || '1' }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
