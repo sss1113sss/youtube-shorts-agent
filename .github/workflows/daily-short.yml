@@ -56,7 +56,7 @@ jobs:
             shorts_agent/slots.py
       - id: check
         env:
-          VIDEO_FORMAT: ${{ github.event.inputs.format || vars.VIDEO_FORMAT || 'dialogue' }}
+          VIDEO_FORMAT: ${{ github.event.inputs.format || vars.VIDEO_FORMAT || 'film' }}  # cartoon film episodes (user, 12-14)
           STORY_EVERY_DAYS: "0"  # cartoon story days turned off by the user on 2026-12-12
         run: |
           GO=true
@@ -128,7 +128,7 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
-          VIDEO_FORMAT: ${{ github.event.inputs.format || vars.VIDEO_FORMAT || 'dialogue' }}
+          VIDEO_FORMAT: ${{ github.event.inputs.format || vars.VIDEO_FORMAT || 'film' }}  # cartoon film episodes (user, 12-14)
           STORY_EVERY_DAYS: "0"  # cartoon story days turned off by the user on 2026-12-12
           SUBSCRIBER_GOAL: ${{ vars.SUBSCRIBER_GOAL || '0' }}   # 0 = no limit
           PRIVACY_STATUS: ${{ vars.PRIVACY_STATUS || 'public' }}
