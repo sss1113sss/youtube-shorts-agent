@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 TZ = timezone(timedelta(hours=5))          # Asia/Tashkent, no daylight saving
-REGULAR_TIMES = ["04:17", "19:17", "23:17"]  # 3 regular Shorts a day
+REGULAR_TIMES = ["04:17", "19:17"]  # 2 fully animated Shorts a day (user, 2026-12-14)
 STORY_TIMES = ["13:17", "15:17", "17:17"]    # 3 cartoon parts on story days
 STORY_GAP = timedelta(minutes=45)             # minimum gap between two story parts
 DATA = Path(__file__).resolve().parent.parent / "data"
@@ -54,7 +54,7 @@ def decide(history: list[dict], series: dict | None, now: datetime | None = None
             return "story"
 
     regular = [r for r in published if not r.get("series")]
-    if len(regular) < min(3, _due(REGULAR_TIMES, now)):
+    if len(regular) < min(len(REGULAR_TIMES), _due(REGULAR_TIMES, now)):
         return "normal"
     return "none"
 
