@@ -1,8 +1,13 @@
 """Animated word-by-word captions (ASS format, burned in by ffmpeg/libass)."""
+import os
 import re
 
 WORDS_PER_LINE = 3
-ACTIVE = r"{\c&H0000FFFF&\fscx118\fscy118}"   # yellow + pop
+ACTIVE = r"{\c&H0000FFFF&\fscx112\fscy112}"   # yellow + small pop
+# Small captions low on screen, so they don't cover the animation. CAPTION_SIZE / CAPTION_MARGIN
+# (pixels from the bottom of a 1920 px frame) can be changed without touching the code.
+CAPTION_SIZE = int(os.getenv("CAPTION_SIZE", "60"))
+CAPTION_MARGIN = int(os.getenv("CAPTION_MARGIN", "170"))
 NORMAL = r"{\c&H00FFFFFF&\fscx100\fscy100}"
 
 
@@ -50,7 +55,7 @@ def build_ass(words, width: int, height: int, font: str, hook: str | None = None
               dialogue: bool = False) -> str:
     """words: list of [start, end, text] (or [start, end, text, ass_colour] in dialogue videos,
     where the spoken word lights up in the speaker's colour) with absolute times in seconds.
-    dialogue=True puts the captions above the speaking character instead of low on screen."""
+    Captions sit small at the bottom, below the speaking character."""
     header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {width}
@@ -60,8 +65,8 @@ WrapStyle: 0
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Hook,{font},96,&H0000E5FF,&H0000E5FF,&H00000000,&H90000000,1,0,0,0,100,100,1,0,1,9,4,8,60,60,340,1
-Style: Main,{font},104,&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,1,0,0,0,100,100,1,0,1,9,4,2,60,60,640,1
-Style: Talk,{font},92,&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,1,0,0,0,100,100,1,0,1,8,4,8,60,60,780,1
+Style: Main,{font},{CAPTION_SIZE},&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,1,0,0,0,100,100,1,0,1,5,2,2,60,60,{CAPTION_MARGIN},1
+Style: Talk,{font},{CAPTION_SIZE},&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,1,0,0,0,100,100,1,0,1,5,2,2,60,60,{CAPTION_MARGIN},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -73,7 +78,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         for wi, word in enumerate(line):
             start = word[0]
             end = line[wi + 1][0] if wi + 1 < len(line) else line_end
-            active = ACTIVE if len(word) < 4 else (r"{\c" + word[3] + r"\fscx118\fscy118}")
+            active = ACTIVE if len(word) < 4 else (r"{\c" + word[3] + r"\fscx112\fscy112}")
             text = " ".join(
                 (active if j == wi else NORMAL) + _clean(w[2]) for j, w in enumerate(line))
             style = "Talk" if dialogue else "Main"
