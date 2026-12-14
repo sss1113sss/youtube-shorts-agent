@@ -90,7 +90,7 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
         src = None
         pic = workdir / f"ai_{i}.jpg"
         desc = scene.get("image") or f"{scene['query']}, illustrating: {scene['text']}"
-        if use_any and (pic.exists() or anymodel.draw(desc, pic)):
+        if pic.exists() or (use_any and anymodel.draw(desc, pic)):  # exists: resumed run
             src = pic
         if not src and art_on[0] and cartoon:
             if pic.exists() or aiart.draw(desc, pic, seed):
@@ -100,10 +100,10 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
                 if art_fails[0] >= 2:
                     print("   AI art is not answering: Pixabay for the rest of this video")
                     art_on[0] = False
-        if src == pic and animator and animator.on:
-            anim = workdir / f"anim_{i}.mp4"
-            if anim.exists() or animator.animate(pic, scene.get("motion") or desc, dur, anim):
-                src = anim
+        anim = workdir / f"anim_{i}.mp4"
+        if src == pic and (anim.exists() or (animator and animator.on and animator.animate(
+                pic, scene.get("motion") or desc, dur, anim))):
+            src = anim
         if not src:
             src = fetch_clip(scene["query"], cfg.pexels_api_key, workdir, i, used, dur,
                              style=style)
