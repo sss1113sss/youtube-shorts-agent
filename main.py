@@ -71,14 +71,12 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
 
     # 3. Footage per scene
     clips, wavs, all_words, t0, used = [], [], [], 0.0, set()
-    from shorts_agent import aiart, anymodel, openrouter_video
+    from shorts_agent import aiart, anymodel, openrouter_video, pollinations_video
     cartoon = style == "cartoon"
     use_any = anymodel.enabled() and cartoon          # free AI pictures via AnyModel
     animator = None                                    # paid image-to-video, if a key is set
-    if cartoon and openrouter_video.enabled():
-        animator = openrouter_video.Animator()
-    elif use_any:
-        animator = anymodel.Animator()
+    if cartoon:
+        animator = pick_animator(anymodel, openrouter_video, pollinations_video, use_any)
     if animator:
         print(f"   Animation: {animator.describe()}"
               if animator.on else "   Animation: off (AI pictures with camera motion)")
@@ -147,6 +145,55 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
         print(f"   ✓ https://youtube.com/shorts/{vid}")
     return record
 
+
+
+class _Chain:
+    """Animate with the cheapest service; if it runs out or fails, the next one takes over
+    for the scenes the first one would still have animated."""
+
+    def __init__(self, first, backup):
+        self.first, self.backup, self.count = first, backup, 0
+        if backup is not None and hasattr(backup, "every"):
+            backup.every = 1          # the first animator's schedule decides which scenes
+
+    @property
+    def on(self):
+        return self.first.on or bool(self.backup and self.backup.on)
+
+    def describe(self):
+        d = self.first.describe() if self.first.on else "pictures"
+        return d + (f"; backup {self.backup.model}" if self.backup and self.backup.on else "")
+
+    def animate(self, pic, action, dur, out):
+        index, self.count = self.count, self.count + 1
+        if self.first.on:
+            self.first.count = index
+            if self.first.animate(pic, action, dur, out):
+                return True
+            if self.first.on or not self.first.wants(index):
+                return False
+        if self.backup and self.backup.on and self.first.wants(index):
+            return self.backup.animate(pic, action, dur, out)
+        return False
+
+
+def pick_animator(anymodel, openrouter_video, pollinations_video, use_any):
+    """VIDEO_ANIMATOR=pollinations|openrouter|anymodel|off; default: Pollinations (cheapest,
+    ~1 cent/s) with OpenRouter as backup when both keys are set."""
+    choice = os.getenv("VIDEO_ANIMATOR", "auto").strip().lower()
+    if choice in ("0", "off", "none"):
+        return None
+    poll = pollinations_video.Animator() if pollinations_video.enabled() else None
+    orr = openrouter_video.Animator() if openrouter_video.enabled() else None
+    if choice == "openrouter" and orr:
+        return orr
+    if choice == "anymodel" and use_any:
+        return anymodel.Animator()
+    if poll and poll.on:
+        return _Chain(poll, orr if orr and orr.on else None)
+    if orr:
+        return orr
+    return anymodel.Animator() if use_any else None
 
 def wants_story(history: list[dict]) -> bool:
     """Alternate: a true money story, then a myth-check episode, then a story..."""

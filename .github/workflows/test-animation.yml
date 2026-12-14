@@ -1,0 +1,55 @@
+name: Test animation (one clip)
+
+# Manual check of the cheap Pollinations animation: draws one picture, animates it and
+# pushes both to the branch test/anim-sample so they can be looked at. Costs ~3 cents.
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Pollinations video model"
+        default: "bytedance/seedance-1-pro-fast"
+
+permissions:
+  contents: write
+
+jobs:
+  clip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Draw and animate one scene
+        env:
+          PYTHONUNBUFFERED: "1"
+          POLLINATIONS_TOKEN: ${{ secrets.POLLINATIONS_TOKEN }}
+          POLL_VIDEO_MODEL: ${{ github.event.inputs.model }}
+          POLL_ANIMATE_FIRST: "1"
+        run: |
+          mkdir -p sample
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, ".")
+          from shorts_agent import aiart, pollinations_video as pv
+          desc = ("a cheerful grey raccoon with a black eye mask drops a slice of toast on a "
+                  "kitchen floor and gasps, cozy kitchen")
+          pic = Path("sample/pic.jpg")
+          print("picture:", aiart.draw(desc, pic, aiart.new_seed()))
+          a = pv.Animator()
+          print(a.describe())
+          print("clip:", a.animate(pic, "the raccoon looks down at the toast in shock and "
+                                        "throws up his paws", 4.0, Path("sample/clip.mp4")))
+          print("balance after:", pv.balance())
+          PY
+          ls -la sample
+      - name: Push the sample
+        run: |
+          git config user.name "Claude"; git config user.email "noreply@anthropic.com"
+          git checkout -b test/anim-sample
+          git add -f sample
+          git commit -m "Animation sample (${{ github.event.inputs.model }})"
+          git push -f origin test/anim-sample
