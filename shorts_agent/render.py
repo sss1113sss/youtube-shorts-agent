@@ -18,6 +18,13 @@ def make_scene_clip(cfg: Config, source: Path | None, duration: float, out: Path
         return
     if source and source.exists():
         inputs = ["-stream_loop", "-1", "-i", str(source)]
+        try:  # a short AI clip: slow it down (up to 1.4x) before it has to loop
+            from .media import probe_duration
+            slow = min(1.4, max(1.0, duration / probe_duration(source)))
+            if slow > 1.01:
+                vf = f"setpts={slow:.3f}*PTS," + vf
+        except Exception:
+            pass
     else:
         c0, c1 = random.choice(GRADIENTS)
         inputs = ["-f", "lavfi", "-i",

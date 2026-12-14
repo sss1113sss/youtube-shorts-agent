@@ -48,7 +48,8 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
     cfg.category_id = category
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    workdir = cfg.output_dir / f"{stamp}-{slugify(script['topic'])}"
+    workdir = (Path(os.environ["RESUME_DIR"]) if os.getenv("RESUME_DIR")  # finish a stopped run
+               else cfg.output_dir / f"{stamp}-{slugify(script['topic'])}")
     workdir.mkdir(parents=True, exist_ok=True)
     (workdir / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False))
 
@@ -70,14 +71,27 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
 
     # 3. Footage per scene
     clips, wavs, all_words, t0, used = [], [], [], 0.0, set()
-    from shorts_agent import aiart
+    from shorts_agent import aiart, anymodel
+    use_any = anymodel.enabled() and style == "cartoon"
+    animator = anymodel.Animator() if use_any else None
+    if use_any:
+        print(f"   AnyModel: AI pictures + {'animated clips' if animator.on else 'camera motion'}"
+              f" (balance {anymodel.balance() or 0:,} tokens)")
     art_on, art_fails, seed = [aiart.enabled()], [0], aiart.new_seed()
     for i, (scene, (wav, dur, words)) in enumerate(zip(script["scenes"], narration)):
         print(f"🎞  Scene {i + 1}/{len(script['scenes'])}: {scene['query']}")
         colour = CHARACTERS[scene["speaker"]][2] if scene.get("speaker") in CHARACTERS else None
         all_words += [[s + t0, e + t0, w] + ([colour] if colour else []) for s, e, w in words]
         src = None
-        if art_on[0] and style == "cartoon":
+        if use_any:
+            pic = workdir / f"ai_{i}.jpg"
+            desc = scene.get("image") or f"{scene['query']}, illustrating: {scene['text']}"
+            if pic.exists() or anymodel.draw(desc, pic):
+                src = pic
+                anim = workdir / f"anim_{i}.mp4"
+                if anim.exists() or animator.animate(pic, scene.get("motion") or desc, dur, anim):
+                    src = anim
+        if not src and art_on[0] and style == "cartoon":
             pic = workdir / f"ai_{i}.jpg"
             desc = scene.get("image") or f"{scene['query']}, illustrating: {scene['text']}"
             if aiart.draw(desc, pic, seed):

@@ -96,8 +96,11 @@ jobs:
       - name: Make and publish a Short
         env:
           PYTHONUNBUFFERED: "1"
-          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'gemini' }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'anymodel' }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          ANYMODEL_API_KEY: ${{ secrets.ANYMODEL_API_KEY }}
+          ANYMODEL_VIDEO_MODEL: ${{ vars.ANYMODEL_VIDEO_MODEL || 'xai/grok-imagine-video' }}
+          ANYMODEL_ANIMATE: ${{ vars.ANYMODEL_ANIMATE || '1' }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           POLLINATIONS_TOKEN: ${{ secrets.POLLINATIONS_TOKEN }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
