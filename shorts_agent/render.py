@@ -120,3 +120,26 @@ def add_badge(cfg: Config, clip: Path, text: str, out: Path):
          f"alpha='min(t/0.25,1)'",
          "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p",
          str(out)])
+
+
+def add_plate(cfg: Config, clip: Path, plate: dict, out: Path):
+    """The key fact as a big on-screen card (film episodes): a bold line and a small line in
+    a light box in the upper third, fading in."""
+    big, small = str(plate.get("big") or "").upper(), str(plate.get("small") or "")
+    if not big or not Path(BADGE_FONT).exists():
+        clip.replace(out)
+        return
+    tb, ts = out.with_suffix(".big.txt"), out.with_suffix(".small.txt")
+    tb.write_text(big, encoding="utf-8")
+    ts.write_text(small, encoding="utf-8")
+    fb = 78 if len(big) <= 14 else 62
+    fade = "alpha='min(t/0.3,1)'"
+    vf = (f"drawbox=x=60:y=300:w=iw-120:h={190 if small else 130}:color=0xFFF6E0@0.95:t=fill:"
+          f"enable='gte(t,0.15)',"
+          f"drawtext=fontfile={BADGE_FONT}:textfile={tb}:fontsize={fb}:fontcolor=0x1d1408:"
+          f"x=(w-text_w)/2:y=330:{fade}")
+    if small:
+        vf += (f",drawtext=fontfile={BADGE_FONT}:textfile={ts}:fontsize=40:fontcolor=0x8a3b12:"
+               f"x=(w-text_w)/2:y=330+{fb}+16:{fade}")
+    run(["ffmpeg", "-y", "-i", str(clip), "-vf", vf, "-an", "-c:v", "libx264", "-preset",
+         "veryfast", "-crf", "22", "-pix_fmt", "yuv420p", str(out)])

@@ -16,7 +16,7 @@ from pathlib import Path
 
 from shorts_agent.captions import build_ass
 from shorts_agent.config import Config
-from shorts_agent.render import add_badge, add_speaker, assemble, make_scene_clip
+from shorts_agent.render import add_badge, add_plate, add_speaker, assemble, make_scene_clip
 from shorts_agent.visuals import fetch_clip
 from shorts_agent.voice import narrate_scene
 
@@ -57,12 +57,13 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
     from shorts_agent import voice as tts
     tts.engines_used.clear()
     from shorts_agent.dialogue import CHARACTERS
-    dialogue = script.get("format") == "dialogue"
+    film = script.get("format") == "film"
+    dialogue = script.get("format") == "dialogue" or film
 
     def voice_all():
         return [narrate_scene(sc["text"], cfg.voice, cfg.voice_rate, workdir, i,
-                              CHARACTERS[sc["speaker"]][1] if sc.get("speaker") in CHARACTERS
-                              else None)
+                              sc.get("voice") or (CHARACTERS[sc["speaker"]][1]
+                                                  if sc.get("speaker") in CHARACTERS else None))
                 for i, sc in enumerate(script["scenes"])]
     narration = voice_all()
     if len(tts.engines_used) > 1:
@@ -83,12 +84,18 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
     art_on, art_fails, seed = [aiart.enabled()], [0], aiart.new_seed()
     for i, (scene, (wav, dur, words)) in enumerate(zip(script["scenes"], narration)):
         print(f"🎞  Scene {i + 1}/{len(script['scenes'])}: {scene['query']}")
-        colour = CHARACTERS[scene["speaker"]][2] if scene.get("speaker") in CHARACTERS else None
+        colour = (CHARACTERS[scene["speaker"]][2]
+                  if scene.get("speaker") in CHARACTERS and not film else None)
         all_words += [[s + t0, e + t0, w] + ([colour] if colour else []) for s, e, w in words]
         src = None
         pic = workdir / f"ai_{i}.jpg"
         desc = scene.get("image") or f"{scene['query']}, illustrating: {scene['text']}"
-        if pic.exists() or (use_any and anymodel.draw(desc, pic)):  # exists: resumed run
+        if pic.exists():                                   # resumed run
+            src = pic
+        elif film and scene.get("cast") and art_on[0] and cartoon:
+            if aiart.draw_cast(desc, scene["cast"], pic, seed):   # Buddy / Ollie in the shot
+                src = pic
+        elif use_any and anymodel.draw(desc, pic):
             src = pic
         if not src and art_on[0] and cartoon:
             if pic.exists() or aiart.draw(desc, pic, seed):
@@ -108,7 +115,14 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
         if not src:
             print("   (no visual found, using gradient background)")
         clip = workdir / f"scene_{i}.mp4"
-        if scene.get("speaker") in CHARACTERS:
+        if film:                       # characters act inside the pictures: no stickers
+            base = workdir / f"scene_{i}_bg.mp4"
+            make_scene_clip(cfg, src, dur, base)
+            if scene.get("plate"):
+                add_plate(cfg, base, scene["plate"], clip)
+            else:
+                base.replace(clip)
+        elif scene.get("speaker") in CHARACTERS:
             base = workdir / f"scene_{i}_bg.mp4"
             make_scene_clip(cfg, src, dur, base)
             if scene.get("badge"):
@@ -127,7 +141,7 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
     ass = workdir / "subs.ass"
     ass.write_text(build_ass(all_words, cfg.width, cfg.height, cfg.font,
                              hook=script["scenes"][0]["text"] if script.get("scenes") else None,
-                             dialogue=dialogue), encoding="utf-8")
+                             dialogue=dialogue, film=film), encoding="utf-8")
     final = workdir / "final.mp4"
     assemble(cfg, workdir, clips, wavs, ass, final, badge=not dialogue)
     print(f"   ✓ {final}  ({t0:.1f} s)")
@@ -209,6 +223,11 @@ def wants_story(history: list[dict]) -> bool:
 
 
 def regular_script(cfg: Config, history: list[dict], topic: str | None, kind: str = ""):
+    if os.getenv("VIDEO_FORMAT", "dialogue") == "film":
+        from shorts_agent.film import write_film
+        print("✍  Writing a cartoon film episode with AI… (Buddy gets tricked, Ollie checks)")
+        script = write_film(cfg, [h["topic"] for h in history], topic)
+        return script, "cartoon", "27", {"rubric": "film"}
     if (kind == "story" or (kind != "myth" and wants_story(history))) \
             and os.getenv("VIDEO_FORMAT", "dialogue") == "dialogue":
         from shorts_agent.story import write_story

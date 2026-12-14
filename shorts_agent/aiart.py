@@ -63,3 +63,73 @@ def draw(description: str, out: Path, seed: int, w: int = 768, h: int = 1344) ->
 
 def new_seed() -> int:
     return random.randint(1, 2_000_000_000)
+
+
+# ---------- pictures with the series' characters in them (film episodes) ----------
+CHAR_DIR = Path(__file__).resolve().parent.parent / "assets" / "characters"
+_ref_urls: dict[str, str] = {}
+
+
+def _ref_url(name: str) -> str | None:
+    """Upload the character card once per run (white background, name tag cut off) and return
+    its public URL for image models that take reference pictures."""
+    if name in _ref_urls:
+        return _ref_urls[name]
+    card = CHAR_DIR / f"{name}.png"
+    token = os.getenv("POLLINATIONS_TOKEN", "").strip()
+    if not card.exists() or not token:
+        return None
+    from io import BytesIO
+    from PIL import Image
+    im = Image.open(card).convert("RGBA")
+    im = im.crop((0, 0, im.width, int(im.height * 0.86)))          # drop the name tag
+    bg = Image.new("RGB", im.size, "white")
+    bg.paste(im, mask=im.split()[3])
+    buf = BytesIO()
+    bg.save(buf, "JPEG", quality=92)
+    try:
+        r = requests.post("https://media.pollinations.ai/upload", timeout=60,
+                          headers={"Authorization": f"Bearer {token}"},
+                          files={"file": (f"{name}.jpg", buf.getvalue(), "image/jpeg")})
+        if r.status_code in (200, 201, 202):
+            _ref_urls[name] = r.json()["url"]
+            return _ref_urls[name]
+        print(f"  ! reference upload HTTP {r.status_code}: {r.text[:120]}")
+    except (requests.RequestException, ValueError, KeyError) as e:
+        print(f"  ! reference upload error: {type(e).__name__}")
+    return None
+
+
+def draw_cast(description: str, cast: list[str], out: Path, seed: int,
+              w: int = 768, h: int = 1344) -> bool:
+    """Draw a film shot in which Buddy and/or Ollie appear, keeping their look from the
+    reference cards (AI_ART_REF_MODEL, default flux.2-klein-4b: ~half a cent per picture).
+    Falls back to a normal picture if references are not available."""
+    from .film import CAST
+    urls = [u for u in (_ref_url(c) for c in cast) if u]
+    token = os.getenv("POLLINATIONS_TOKEN", "").strip()
+    if not urls or not token:
+        return draw(description, out, seed, w, h)
+    who = "; ".join(f"{CAST[c]} (exactly as in reference picture {i + 1})"
+                    for i, c in enumerate(cast) if c in CAST)
+    prompt = (f"{description.strip().rstrip('.')}. Characters: {who}. Same 2D cartoon "
+              f"character design as the references, placed naturally in the scene. {STYLE}")[:1500]
+    params = {"width": w, "height": h, "seed": seed, "nologo": "true", "private": "true",
+              "safe": "true", "image": "|".join(urls),
+              "model": os.getenv("AI_ART_REF_MODEL", "black-forest-labs/flux.2-klein-4b")}
+    url = KEY_URL.format(prompt=urllib.parse.quote(prompt, safe=""))
+    for attempt in range(3):
+        try:
+            r = requests.get(url, params=params, timeout=180,
+                             headers={"Authorization": f"Bearer {token}"})
+            if (r.status_code == 200 and r.headers.get("content-type", "").startswith("image/")
+                    and len(r.content) > 20_000):
+                out.write_bytes(r.content)
+                return True
+            print(f"  ! cast picture HTTP {r.status_code}: {r.text[:120]!r}")
+            if r.status_code in (401, 402, 403):
+                break
+        except requests.RequestException as e:
+            print(f"  ! cast picture error: {type(e).__name__}")
+        time.sleep(5 * (attempt + 1))
+    return draw(description, out, seed, w, h)

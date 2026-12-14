@@ -52,10 +52,13 @@ def _hook_text(text: str) -> str:
 
 
 def build_ass(words, width: int, height: int, font: str, hook: str | None = None,
-              dialogue: bool = False) -> str:
+              dialogue: bool = False, film: bool = False) -> str:
     """words: list of [start, end, text] (or [start, end, text, ass_colour] in dialogue videos,
     where the spoken word lights up in the speaker's colour) with absolute times in seconds.
     Captions sit small at the bottom, below the speaking character."""
+    margin = int(os.getenv("CAPTION_MARGIN_FILM", "430")) if film else CAPTION_MARGIN
+    if film:
+        hook = None            # the film opens with a scene, not with a title card
     header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {width}
@@ -65,8 +68,8 @@ WrapStyle: 0
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Hook,{font},96,&H0000E5FF,&H0000E5FF,&H00000000,&H90000000,1,0,0,0,100,100,1,0,1,9,4,8,60,60,340,1
-Style: Main,{font},{CAPTION_SIZE},&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,1,0,0,0,100,100,1,0,1,5,2,2,60,60,{CAPTION_MARGIN},1
-Style: Talk,{font},{CAPTION_SIZE},&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,1,0,0,0,100,100,1,0,1,5,2,2,60,60,{CAPTION_MARGIN},1
+Style: Main,{font},{CAPTION_SIZE},&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,1,0,0,0,100,100,1,0,1,5,2,2,60,60,{margin},1
+Style: Talk,{font},{CAPTION_SIZE},&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,1,0,0,0,100,100,1,0,1,5,2,2,60,60,{margin},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

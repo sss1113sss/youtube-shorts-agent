@@ -23,6 +23,11 @@ on:
         type: choice
         options: [auto, normal, story, slot]
         default: auto
+      format:
+        description: "Episode format for this run (empty = the usual one; film = cartoon film)"
+        type: choice
+        options: ["", dialogue, film]
+        default: ""
       animator:
         description: "Animation service for this run (empty = the usual one)"
         type: choice
@@ -51,6 +56,7 @@ jobs:
             shorts_agent/slots.py
       - id: check
         env:
+          VIDEO_FORMAT: ${{ github.event.inputs.format || vars.VIDEO_FORMAT || 'dialogue' }}
           STORY_EVERY_DAYS: "0"  # cartoon story days turned off by the user on 2026-12-12
         run: |
           GO=true
@@ -122,6 +128,7 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
+          VIDEO_FORMAT: ${{ github.event.inputs.format || vars.VIDEO_FORMAT || 'dialogue' }}
           STORY_EVERY_DAYS: "0"  # cartoon story days turned off by the user on 2026-12-12
           SUBSCRIBER_GOAL: ${{ vars.SUBSCRIBER_GOAL || '0' }}   # 0 = no limit
           PRIVACY_STATUS: ${{ vars.PRIVACY_STATUS || 'public' }}
@@ -153,6 +160,21 @@ jobs:
           done
           echo "::error::Could not save data/history.json"
           exit 1
+
+      - name: Put a preview video on the branch preview/latest (to look at it before publishing)
+        if: success() && github.event.inputs.preview == 'true'
+        run: |
+          D=$(ls -td output/*/ | head -1)
+          git config user.name "shorts-agent"
+          git config user.email "shorts-agent@users.noreply.github.com"
+          git checkout -B preview/latest
+          mkdir -p publish
+          cp "$D/final.mp4" publish/final.mp4
+          python3 -c "import json,sys; s=json.load(open(sys.argv[1])); json.dump({k: s[k] for k in ('title','description','tags')}, open('publish/meta.json','w'), ensure_ascii=False)" "$D/script.json"
+          cp "$D/script.json" publish/script.json
+          git add -f publish
+          git commit -m "Preview: $(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['title'])" "$D/script.json")"
+          git push -f origin preview/latest
 
       - name: Keep the video as a downloadable artifact
         if: always()
