@@ -152,5 +152,14 @@
     "kind": "film",
     "rubric": "film",
     "note": "first film episode, published by hand; video_id empty so it does not count as a schedule slot"
+  },
+  {
+    "topic": "Free trial subscription trap",
+    "title": "Charged after a 'free trial'? Here is what to do #Shorts",
+    "created": "2026-12-14T23:44:50.762665+00:00",
+    "file": "/home/runner/work/youtube-shorts-agent/youtube-shorts-agent/output/20261214-233433-free-trial-subscription-trap/final.mp4",
+    "video_id": "1Y1pKjH6FCY",
+    "kind": "film",
+    "rubric": "film"
   }
 ]
