@@ -113,5 +113,15 @@
     "video_id": "VhHcOWMG6I4",
     "kind": "story",
     "rubric": "stories"
+  },
+  {
+    "topic": "The five-second rule for dropped food",
+    "title": "The Five-Second Rule Is Made Up — Here's What Really Happens #Shorts",
+    "created": "2026-12-14T13:21:37+00:00",
+    "file": "manual trial (publish/five-second-rule)",
+    "video_id": null,
+    "published_id": "aaMEdehr0TM",
+    "kind": "myth",
+    "note": "extra trial upload; video_id left empty so it does not count as a scheduled slot"
   }
 ]
