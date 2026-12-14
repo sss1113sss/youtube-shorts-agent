@@ -141,5 +141,16 @@
     "video_id": "tWJK__TCpcI",
     "kind": "myth",
     "rubric": "origins"
+  },
+  {
+    "topic": "Store breakage rules: You break it, you buy it",
+    "title": "Broke a jar in a store - do you have to pay? #Shorts",
+    "created": "2026-12-14T18:10:00+00:00",
+    "file": "preview/latest",
+    "video_id": null,
+    "published_id": "TZ8UVZJaeOE",
+    "kind": "film",
+    "rubric": "film",
+    "note": "first film episode, published by hand; video_id empty so it does not count as a schedule slot"
   }
 ]
