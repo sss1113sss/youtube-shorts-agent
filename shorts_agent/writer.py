@@ -14,6 +14,7 @@ PROVIDERS = {
     "ollama": ("http://localhost:11434/v1", "qwen3:8b"),
     "openai": ("https://api.openai.com/v1", "gpt-5-mini"),
     "anymodel": ("https://anymodel.org/v1", "pg/deepseek-v4.1-flash"),
+    "openrouter": ("https://openrouter.ai/api/v1", "deepseek/deepseek-v4.1-flash"),
 }
 
 
@@ -24,9 +25,9 @@ def _client(cfg: Config) -> tuple[OpenAI, str]:
     if not base_url:
         raise RuntimeError(f"Unknown LLM_PROVIDER '{cfg.llm_provider}': set LLM_BASE_URL")
     api_key = cfg.llm_api_key or ("ollama" if cfg.llm_provider == "ollama" else "")
-    if cfg.llm_provider == "anymodel":
+    if cfg.llm_provider in ("anymodel", "openrouter"):
         import os
-        api_key = os.getenv("ANYMODEL_API_KEY", "").strip() or api_key
+        api_key = os.getenv(f"{cfg.llm_provider.upper()}_API_KEY", "").strip() or api_key
     if not api_key:
         raise RuntimeError("Set LLM_API_KEY in .env (free key from console.groq.com/keys "
                            "or aistudio.google.com/apikey)")
@@ -37,7 +38,8 @@ def _client(cfg: Config) -> tuple[OpenAI, str]:
 # If the main model is overloaded (429/5xx), try these before giving up.
 FALLBACK_MODELS = {"gemini": ["gemini-flash-lite-latest", "gemini-pro-latest"],
                    "groq": ["llama-3.3-70b-versatile"],
-                   "anymodel": ["ds/deepseek-v4-flash", "qwen/qwen3.7-plus", "glm/glm-5.1"]}
+                   "anymodel": ["ds/deepseek-v4-flash", "qwen/qwen3.7-plus", "glm/glm-5.1"],
+                   "openrouter": ["qwen/qwen3.7-plus", "z-ai/glm-5.3:free"]}
 
 
 def _chat(client: OpenAI, models: list[str], messages: list[dict]) -> str:

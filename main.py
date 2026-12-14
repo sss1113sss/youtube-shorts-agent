@@ -71,36 +71,39 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
 
     # 3. Footage per scene
     clips, wavs, all_words, t0, used = [], [], [], 0.0, set()
-    from shorts_agent import aiart, anymodel
-    use_any = anymodel.enabled() and style == "cartoon"
-    animator = anymodel.Animator() if use_any else None
-    if use_any:
-        print(f"   AnyModel: AI pictures + {'animated clips' if animator.on else 'camera motion'}"
-              f" (balance {anymodel.balance() or 0:,} tokens)")
+    from shorts_agent import aiart, anymodel, openrouter_video
+    cartoon = style == "cartoon"
+    use_any = anymodel.enabled() and cartoon          # free AI pictures via AnyModel
+    animator = None                                    # paid image-to-video, if a key is set
+    if cartoon and openrouter_video.enabled():
+        animator = openrouter_video.Animator()
+    elif use_any:
+        animator = anymodel.Animator()
+    if animator:
+        print(f"   Animation: {animator.describe()}"
+              if animator.on else "   Animation: off (AI pictures with camera motion)")
     art_on, art_fails, seed = [aiart.enabled()], [0], aiart.new_seed()
     for i, (scene, (wav, dur, words)) in enumerate(zip(script["scenes"], narration)):
         print(f"🎞  Scene {i + 1}/{len(script['scenes'])}: {scene['query']}")
         colour = CHARACTERS[scene["speaker"]][2] if scene.get("speaker") in CHARACTERS else None
         all_words += [[s + t0, e + t0, w] + ([colour] if colour else []) for s, e, w in words]
         src = None
-        if use_any:
-            pic = workdir / f"ai_{i}.jpg"
-            desc = scene.get("image") or f"{scene['query']}, illustrating: {scene['text']}"
-            if pic.exists() or anymodel.draw(desc, pic):
-                src = pic
-                anim = workdir / f"anim_{i}.mp4"
-                if anim.exists() or animator.animate(pic, scene.get("motion") or desc, dur, anim):
-                    src = anim
-        if not src and art_on[0] and style == "cartoon":
-            pic = workdir / f"ai_{i}.jpg"
-            desc = scene.get("image") or f"{scene['query']}, illustrating: {scene['text']}"
-            if aiart.draw(desc, pic, seed):
+        pic = workdir / f"ai_{i}.jpg"
+        desc = scene.get("image") or f"{scene['query']}, illustrating: {scene['text']}"
+        if use_any and (pic.exists() or anymodel.draw(desc, pic)):
+            src = pic
+        if not src and art_on[0] and cartoon:
+            if pic.exists() or aiart.draw(desc, pic, seed):
                 src, art_fails[0] = pic, 0
             else:
                 art_fails[0] += 1
                 if art_fails[0] >= 2:
                     print("   AI art is not answering: Pixabay for the rest of this video")
                     art_on[0] = False
+        if src == pic and animator and animator.on:
+            anim = workdir / f"anim_{i}.mp4"
+            if anim.exists() or animator.animate(pic, scene.get("motion") or desc, dur, anim):
+                src = anim
         if not src:
             src = fetch_clip(scene["query"], cfg.pexels_api_key, workdir, i, used, dur,
                              style=style)

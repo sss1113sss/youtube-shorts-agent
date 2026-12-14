@@ -117,6 +117,9 @@ class Animator:
             pass
         return None
 
+    def describe(self) -> str:
+        return f"AnyModel {self.model} {self.res} (balance {balance() or 0:,} tokens)"
+
     def seconds_for(self, scene_seconds: float) -> int:
         # slow-motion stretches a clip up to 1.4x, so a shorter (cheaper) clip is enough
         return max(1, min(self.max_s, math.ceil(scene_seconds / 1.4)))

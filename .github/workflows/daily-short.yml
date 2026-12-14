@@ -96,9 +96,12 @@ jobs:
       - name: Make and publish a Short
         env:
           PYTHONUNBUFFERED: "1"
-          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'anymodel' }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || (secrets.OPENROUTER_API_KEY != '' && 'openrouter') || 'gemini' }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           ANYMODEL_API_KEY: ${{ secrets.ANYMODEL_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_VIDEO_MODEL: ${{ vars.OPENROUTER_VIDEO_MODEL || 'x-ai/grok-imagine-video-1.5-lite' }}
+          OPENROUTER_ANIMATE_EVERY: ${{ vars.OPENROUTER_ANIMATE_EVERY || '1' }}
           ANYMODEL_VIDEO_MODEL: ${{ vars.ANYMODEL_VIDEO_MODEL || 'xai/grok-imagine-video' }}
           ANYMODEL_ANIMATE: ${{ vars.ANYMODEL_ANIMATE || '1' }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
