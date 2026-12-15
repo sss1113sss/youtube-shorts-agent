@@ -24,12 +24,22 @@ PROMPT = """Theme: {niche}
 Do NOT repeat any of these previous topics:
 {history}
 
+Also NEVER use these stories: they are already viral hits of other channels, and retelling them
+looks like copied content: the red paperclip traded for a house, Ronald Wayne selling his Apple
+stake, the McDonald brothers and Ray Kroc, bottled water from the tap, Barbie's first marketing,
+GTA and the people who wanted it banned, Colonel Sanders starting KFC late, Flappy Bird's creator,
+Germany 1923 hyperinflation, the Spanish prisoner scam, the Pet Rock, bubble wrap's invention,
+the man who sold the Eiffel Tower. Choose a less-known true story that most viewers have not
+heard yet (it can be about a famous company, but a different, surprising episode of it).
+
 Write ONE story episode in English, 100-140 seconds when read aloud (long Shorts work best
 for true stories: viewers stay to the end if every line moves the story).
 
 Format: Ollie the owl tells Buddy the raccoon a TRUE story. Buddy reacts like the viewer.
-1. OLLIE opens with the most surprising fact of the story as the hook (max 12 words),
-   e.g. "In 2005, a man traded one red paperclip for a house."
+1. OLLIE opens with the most surprising fact of the story as the hook (max 10 words, with a
+   concrete number, amount or year, no greeting, no "did you know"). It is also shown as big
+   text on the first frame, so it must make sense alone, e.g. "This man turned down $44 million
+   for a pebble." It must be true.
 2. BUDDY reacts in disbelief (max 6 words).
 3. OLLIE tells the story step by step, in order, with concrete years, amounts, places and
    counters (trade #1, day 3, $1 -> $50,000). Build tension: a promise, a deal, a mistake, a
@@ -124,7 +134,7 @@ def write_story(cfg: Config, past_topics: list[str], forced_topic: str | None = 
                   else "Choose the story yourself: a real event that makes people say 'no way'.")
     examples_block = ""
     if examples and not forced_topic:
-        examples_block = ("\nStory Shorts that already got many views (ideas only, never copy them):\n"
+        examples_block = ("\nStory Shorts that already got many views. Learn only WHY they work (hook, pace, twist); never retell the same story or reuse their titles:\n"
                           + "\n".join(f"- {e}" for e in examples) + "\n")
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": PROMPT.format(niche=STORY_NICHE, topic_line=topic_line,

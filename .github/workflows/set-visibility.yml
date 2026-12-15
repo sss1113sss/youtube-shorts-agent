@@ -1,0 +1,42 @@
+name: Set video visibility
+on:
+  workflow_dispatch:
+    inputs:
+      ids: {description: "space-separated video IDs", required: true}
+      status: {description: "public | unlisted | private", required: true, default: unlisted}
+jobs:
+  set:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -q -r requirements.txt
+      - env:
+          YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          IDS: ${{ inputs.ids }}
+          STATUS: ${{ inputs.status }}
+        run: |
+          python - <<'PY'
+          import os
+          from googleapiclient.discovery import build
+          from shorts_agent.config import Config
+          from shorts_agent.youtube import _credentials
+          yt = build("youtube", "v3", credentials=_credentials(Config()), cache_discovery=False)
+          for vid in os.environ["IDS"].split():
+              v = yt.videos().list(part="status,snippet", id=vid).execute()["items"]
+              if not v:
+                  print("not found", vid); continue
+              st = v[0]["status"]
+              if v[0]["snippet"]["channelId"] != "UCSjtojw9sWUvSZqvRWmwU6A":
+                  print("other channel, skipped", vid); continue
+              body = {"id": vid, "status": {"privacyStatus": os.environ["STATUS"],
+                      "selfDeclaredMadeForKids": st.get("madeForKids", False),
+                      "embeddable": st.get("embeddable", True), "license": st.get("license", "youtube"),
+                      "publicStatsViewable": st.get("publicStatsViewable", True)}}
+              yt.videos().update(part="status", body=body).execute()
+              print(vid, st["privacyStatus"], "->", os.environ["STATUS"], v[0]["snippet"]["title"][:50])
+          PY
