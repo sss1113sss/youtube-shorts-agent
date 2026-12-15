@@ -35,7 +35,8 @@ heard yet (it can be about a famous company, but a different, surprising episode
 Write ONE story episode in English, 100-140 seconds when read aloud (long Shorts work best
 for true stories: viewers stay to the end if every line moves the story).
 
-Format: Ollie the owl tells Buddy the raccoon a TRUE story. Buddy reacts like the viewer.
+Format: Ollie (a calm 60-year-old mentor) tells Buddy (a curious 25-year-old guy) a TRUE story.
+Buddy reacts like the viewer.
 1. OLLIE opens with the most surprising fact of the story as the hook (max 10 words, with a
    concrete number, amount or year, no greeting, no "did you know"). It is also shown as big
    text on the first frame, so it must make sense alone, e.g. "This man turned down $44 million
@@ -116,8 +117,9 @@ def _to_script(s: dict) -> dict:
         if l.get("badge"):
             sc["badge"] = str(l["badge"]).strip().upper()[:16]
         scenes.append(sc)
-    scenes.append({"speaker": "ollie", "text": CLOSING, "query": "owl reading book",
-                   "image": "a wise owl professor reading an old book by candlelight in a cozy library"})
+    scenes.append({"speaker": "ollie", "text": CLOSING, "query": "old man reading book",
+                   "image": "a wise grey-bearded man with round glasses and a tweed jacket closes an "
+                            "old book and smiles in a cozy library by candlelight"})
     title = s["title"].strip()
     if not title.lower().endswith("#shorts"):
         title = title[:90] + " #Shorts"

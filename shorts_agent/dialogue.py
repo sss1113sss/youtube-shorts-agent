@@ -1,5 +1,5 @@
-"""Dialogue Shorts: naive Buddy the raccoon believes a label, a habit or an ad;
-wise Ollie the owl shows him how it really works (origin story + facts + practical truth).
+"""Dialogue Shorts: naive Buddy (a young guy) believes a label, a habit or an ad;
+wise Ollie (an older mentor) shows him how it really works (origin story + facts + practical truth).
 
 Channel tagline: "Buddy believes. Ollie checks."
 """
@@ -10,16 +10,21 @@ from .config import Config
 from .writer import FALLBACK_MODELS, _chat, _client, _extract_json
 
 CHARACTERS = {
-    # speaker id: (name on screen, Kokoro voice, caption colour in ASS &HBBGGRR&)
-    "buddy": ("Buddy", "am_puck", "&H00FFD24C&"),   # light blue
-    "ollie": ("Ollie", "bm_george", "&H0000D2FF&"),  # warm yellow-orange
+    # speaker id: (name on screen, Kokoro voice (fallback), caption colour in ASS &HBBGGRR&)
+    "buddy": ("Buddy", "am_michael", "&H00FFD24C&"),  # light blue
+    "ollie": ("Ollie", "bm_george", "&H0000D2FF&"),   # warm yellow-orange
 }
-CLOSING = "Buddy believes the label. Owls read the fine print. Follow and stay sharp!"
+# Human neural voices (Microsoft Edge TTS), tried first; Kokoro is the fallback (user, 12-15:
+# "make the heroes people and the voices more human").
+EDGE_VOICES = {"buddy": "en-US-AndrewNeural", "ollie": "en-US-ChristopherNeural"}
+CLOSING = "Buddy believes. Ollie checks. Follow, and don't get fooled."
 
 SYSTEM = """You are the head writer of "Ollie Checks", an English YouTube Shorts channel with
-two cartoon hosts:
-- BUDDY, a cheerful, naive raccoon who believes labels, ads, habits and things "everybody knows".
-- OLLIE, a calm, witty owl professor who checks everything and explains how it really works.
+two hosts (people, not animals):
+- BUDDY, a cheerful, naive 25-year-old guy who believes labels, ads, habits and things
+  "everybody knows".
+- OLLIE, a calm, witty 60-year-old mentor (a retired businessman with a grey beard and round
+  glasses) who checks everything and explains how it really works.
 Their running joke: "Buddy believes. Ollie checks."
 You write tight, natural, funny dialogue. You never invent facts, numbers, dates, names or
 quotations: use only well-documented facts. Never attack a specific company or brand by name;

@@ -109,17 +109,7 @@ def _synthesize(text: str, voice: str, rate: str, workdir: Path, idx: int,
                 kokoro_voice: str | None = None):
     """Returns (raw audio path, word timings or [])."""
     global _edge_broken, _kokoro_broken
-    if TTS_ENGINE in ("auto", "kokoro") and not _kokoro_broken:
-        raw = workdir / f"voice_{idx}_kokoro.wav"
-        try:
-            _kokoro_say(text, raw, kokoro_voice)
-            engines_used.add("kokoro")
-            return raw, []
-        except Exception as e:
-            if TTS_ENGINE == "kokoro":
-                raise
-            print(f"   ! Kokoro failed ({type(e).__name__}: {e}); trying other voices")
-            _kokoro_broken = True
+    # auto: the human-sounding Edge neural voices first, then Kokoro, then Piper
     if TTS_ENGINE in ("auto", "edge") and not _edge_broken:
         mp3 = workdir / f"voice_{idx}.mp3"
         for attempt in range(3):
@@ -133,8 +123,19 @@ def _synthesize(text: str, voice: str, rate: str, workdir: Path, idx: int,
                 time.sleep(3 * (attempt + 1))
         if TTS_ENGINE == "edge":
             raise RuntimeError("Edge TTS is unavailable")
-        print("   → switching to Piper voice for the rest of this video")
+        print("   → Edge voices unavailable: Kokoro for the rest of this video")
         _edge_broken = True
+    if TTS_ENGINE in ("auto", "kokoro") and not _kokoro_broken:
+        raw = workdir / f"voice_{idx}_kokoro.wav"
+        try:
+            _kokoro_say(text, raw, kokoro_voice)
+            engines_used.add("kokoro")
+            return raw, []
+        except Exception as e:
+            if TTS_ENGINE == "kokoro":
+                raise
+            print(f"   ! Kokoro failed ({type(e).__name__}: {e}); trying other voices")
+            _kokoro_broken = True
     raw = workdir / f"voice_{idx}_raw.wav"
     _piper(text, raw)
     engines_used.add("piper")

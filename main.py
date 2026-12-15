@@ -56,12 +56,13 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
     # 2. Voice for every scene (one voice for the whole video)
     from shorts_agent import voice as tts
     tts.engines_used.clear()
-    from shorts_agent.dialogue import CHARACTERS
+    from shorts_agent.dialogue import CHARACTERS, EDGE_VOICES
     film = script.get("format") == "film"
     dialogue = script.get("format") == "dialogue" or film
 
     def voice_all():
-        return [narrate_scene(sc["text"], cfg.voice, cfg.voice_rate, workdir, i,
+        return [narrate_scene(sc["text"], EDGE_VOICES.get(sc.get("speaker"), cfg.voice),
+                              cfg.voice_rate, workdir, i,
                               sc.get("voice") or (CHARACTERS[sc["speaker"]][1]
                                                   if sc.get("speaker") in CHARACTERS else None))
                 for i, sc in enumerate(script["scenes"])]
