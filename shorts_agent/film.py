@@ -15,8 +15,8 @@ from .writer import FALLBACK_MODELS, _chat, _client, _extract_json
 
 # role id -> Kokoro voice. Buddy and Ollie keep their voices from the earlier episodes.
 ROLES = {
-    "buddy": "am_puck",       # naive, upbeat raccoon (the hero)
-    "ollie": "bm_george",     # calm, slightly British owl mentor
+    "buddy": "am_michael",    # naive, upbeat young guy (the hero)
+    "ollie": "bm_george",     # calm older mentor
     "man": "am_michael",
     "man2": "am_onyx",
     "woman": "af_heart",
@@ -26,18 +26,18 @@ ROLES = {
     "phone": "am_echo",       # a voice on the phone / a scammer
 }
 CAST = {
-    "buddy": ("Buddy, a cheerful naive grey raccoon with a black eye mask, big trusting eyes, "
-              "striped grey-black tail, light grey belly"),
-    "ollie": ("Ollie, a calm wise round orange owl professor with big white eyes ringed in dark "
-              "orange, cream belly, pointy ear tufts, holding a magnifying glass"),
+    "buddy": ("Buddy, a friendly 25-year-old man with messy brown hair, light stubble, big curious "
+              "eyes and an open smile, wearing a green hoodie"),
+    "ollie": ("Ollie, a calm wise 60-year-old man with short grey hair, a neat grey beard, round "
+              "glasses and a brown tweed jacket over a cream turtleneck"),
 }
 CLOSING = "Buddy believes. Ollie checks. Follow, and don't get fooled."
 
 SYSTEM = """You are the head writer of "Ollie Checks", an English YouTube Shorts cartoon series
 about everyday money traps: sneaky prices, fees, "free" trials, sales tricks, scams, shop rules.
-World: a cozy cartoon city where people live together with two animal heroes:
-- BUDDY, a cheerful, kind, trusting raccoon. He is the one who almost gets fooled, like all of us.
-- OLLIE, a calm, witty owl who knows how every trick works. He appears at the turn of the story,
+World: a cozy cartoon city with two human heroes:
+- BUDDY, a cheerful, kind, trusting 25-year-old guy. He is the one who almost gets fooled, like all of us.
+- OLLIE, a calm, witty 60-year-old mentor (grey beard, round glasses) who knows how every trick works. He appears at the turn of the story,
   like a wise mentor, explains the real rule in plain words and saves the day.
 You write tight, funny, film-like scenes with natural spoken lines. You never invent facts,
 numbers, laws or quotations: use only well-documented, widely known facts and consumer rules, and
@@ -163,10 +163,10 @@ def _to_script(s: dict) -> dict:
                            "small": str(p.get("small") or "").strip()[:48]}
         scenes.append(sc)
     scenes.append({"speaker": "ollie", "voice": ROLES["ollie"], "text": CLOSING, "cast": ["ollie"],
-                   "image": "medium shot, Ollie the owl winks at the camera on a cozy city street "
+                   "image": "medium shot, Ollie, the grey-bearded mentor with round glasses, winks at the camera on a cozy city street "
                             "at sunset, Buddy waves happily behind him",
-                   "motion": "the owl winks and raises his magnifying glass, the raccoon waves",
-                   "query": "owl winking"})
+                   "motion": "Ollie winks and raises his magnifying glass, Buddy waves",
+                   "query": "old man winking"})
     scenes[-1]["cast"] = ["ollie", "buddy"]
     title = s["title"].strip()
     if not title.lower().endswith("#shorts"):
