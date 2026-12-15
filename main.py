@@ -129,7 +129,12 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
                 badged = workdir / f"scene_{i}_badge.mp4"
                 add_badge(cfg, base, scene["badge"], badged)
                 base = badged
-            add_speaker(cfg, base, scene["speaker"], clip)
+            # story episodes: no Buddy/Ollie stickers over the story and its animation (user, 12-15);
+            # the character card appears only on the closing line
+            if script.get("kind") == "story" and i < len(script["scenes"]) - 1:
+                base.replace(clip)
+            else:
+                add_speaker(cfg, base, scene["speaker"], clip)
         else:
             make_scene_clip(cfg, src, dur, clip)
         clips.append(clip)
