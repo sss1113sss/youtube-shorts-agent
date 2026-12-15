@@ -1,0 +1,31 @@
+name: Draw character portraits
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -q requests
+      - env:
+          POLLINATIONS_TOKEN: ${{ secrets.POLLINATIONS_TOKEN }}
+        run: |
+          mkdir -p out
+          python - <<'PY'
+          from pathlib import Path
+          from shorts_agent import aiart
+          people = {
+            "buddy": "waist-up portrait of BUDDY, a friendly 25-year-old man with messy brown hair, light stubble, big curious eyes and an open trusting smile, wearing a green hoodie, holding a smartphone, plain warm beige background, centered, facing the viewer",
+            "ollie": "waist-up portrait of OLLIE, a calm wise 60-year-old man with short grey hair, a neat grey beard, round glasses and a kind knowing half-smile, wearing a brown tweed jacket over a cream sweater, holding a small magnifying glass, plain warm beige background, centered, facing the viewer",
+          }
+          for name, d in people.items():
+              for k, seed in enumerate((11, 222, 3333)):
+                  ok = aiart.draw(d, Path(f"out/{name}_{k}.jpg"), seed, 768, 896)
+                  print(name, k, ok)
+          PY
+          git config user.name github-actions && git config user.email actions@github.com
+          git checkout -B assets/characters-humans
+          git add -f out && git commit -m "Human character portraits" && git push -f origin assets/characters-humans
