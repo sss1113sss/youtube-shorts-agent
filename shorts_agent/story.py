@@ -73,7 +73,7 @@ Return ONLY JSON:
             {{"speaker": "buddy", "text": "...", "image": "..."}}, ...]}}"""
 
 EDITOR = """You are a strict editor of viral story Shorts. Improve this episode so more viewers
-watch to the end: the hook is the most shocking true fact (max 12 words), every line moves the
+watch to the end: the hook is the most shocking true fact (max 10 words, with a number), every line moves the
 story forward, numbers and years are concrete, Buddy's reactions are short and funny, the twist
 lands near the end, the last line is a question to the viewer. Remove anything you are not sure
 is true. Keep 22-32 lines, 250-340 words,
@@ -99,8 +99,8 @@ def _problems(s: dict) -> list[str]:
             break
     if lines and lines[0].get("speaker") != "ollie":
         issues.append("Ollie must speak the first line (the hook).")
-    if lines and len(lines[0].get("text", "").split()) > 14:
-        issues.append("The first line (hook) must be at most 12 words.")
+    if lines and len(lines[0].get("text", "").split()) > 11:
+        issues.append("The first line (hook) must be at most 10 words, with a number or year.")
     if any(len(str(l.get("badge") or "")) > 16 for l in lines):
         issues.append("Badges must be at most 14 characters.")
     if not s.get("title") or len(s.get("title", "")) > 80:
