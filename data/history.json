@@ -189,5 +189,14 @@
     "created": "2026-12-15T15:30:00+00:00",
     "video_id": null,
     "published_id": "wEjAgPELgHw"
+  },
+  {
+    "topic": "The $139 million diamond heist without breaking a lock",
+    "title": "How a thief stole $139 million with free chocolate #Shorts",
+    "created": "2026-12-16T14:52:07.337345+00:00",
+    "file": "/home/runner/work/youtube-shorts-agent/youtube-shorts-agent/output/20261216-143042-the-139-million-diamond-heist-without-breaking-a-l/final.mp4",
+    "video_id": "s3oHiYISTh0",
+    "kind": "story",
+    "rubric": "stories"
   }
 ]
