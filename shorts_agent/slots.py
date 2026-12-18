@@ -11,7 +11,13 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 TZ = timezone(timedelta(hours=5))          # Asia/Tashkent, no daylight saving
-REGULAR_TIMES = ["04:17", "19:17"]  # 2 fully animated Shorts a day (user, 2026-12-14)
+# 3 Shorts a day at US peak viewing hours (user, 2026-12-18). Tashkent time -> US time in winter:
+#   04:17 -> 6:17 PM Eastern (evening peak on the East Coast)
+#   08:17 -> 7:17 PM Pacific / 10:17 PM Eastern (evening peak on the West Coast)
+#   21:17 -> 11:17 AM Eastern / 8:17 AM Pacific (lunch break on the East Coast)
+# The video goes out about 20-30 minutes after the slot. From March to early November the US is
+# on summer time, so the same slots land one hour later there, still inside the peak.
+REGULAR_TIMES = ["04:17", "08:17", "21:17"]
 STORY_TIMES = ["13:17", "15:17", "17:17"]    # 3 cartoon parts on story days
 STORY_GAP = timedelta(minutes=45)             # minimum gap between two story parts
 DATA = Path(__file__).resolve().parent.parent / "data"
