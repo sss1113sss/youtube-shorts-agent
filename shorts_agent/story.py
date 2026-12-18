@@ -127,6 +127,43 @@ def _to_script(s: dict) -> dict:
             "tags": s.get("tags", []), "scenes": scenes, "format": "dialogue", "kind": "story"}
 
 
+HOOK_ISSUE = "The first line (hook) must be at most 10 words, with a number or year."
+ATTEMPTS = 5
+
+
+def _soft_ok(s: dict, issues: list[str]) -> bool:
+    """True when the only problems are cosmetic: a hook a bit too long or a word count a bit
+    off. Such a script is still publishable, so it is better than failing the whole run."""
+    for issue in issues:
+        if issue == HOOK_ISSUE:
+            continue
+        if issue.startswith("Use 250-340 words"):
+            words = sum(len(l.get("text", "").split()) for l in s.get("lines") or [])
+            if 190 <= words <= 420:
+                continue
+        return False
+    return True
+
+
+def _shorten_hook(client, models: list[str], s: dict) -> dict:
+    """Ask for a shorter hook only (a tiny request), keep the rest of the script as it is."""
+    hook = s["lines"][0]["text"]
+    try:
+        raw = _chat(client, models, [
+            {"role": "system", "content": SYSTEM},
+            {"role": "user", "content": "Rewrite this opening line of a true story so it has at most "
+                                        "10 words and keeps its number or year and its meaning. Return "
+                                        f"ONLY the new line, no quotes.\n\n{hook}"}])
+        new = re.sub(r"<think>.*?</think>", "", raw, flags=re.DOTALL).strip().strip('"').splitlines()
+        new = new[0].strip() if new else ""
+        if new and len(new.split()) <= 11:
+            s["lines"][0]["text"] = new
+            print(f"   hook shortened: {new}")
+    except Exception as e:
+        print(f"   hook shortening skipped: {type(e).__name__}")
+    return s
+
+
 def write_story(cfg: Config, past_topics: list[str], forced_topic: str | None = None,
                 examples: list[str] | None = None) -> dict:
     client, model = _client(cfg)
@@ -142,13 +179,19 @@ def write_story(cfg: Config, past_topics: list[str], forced_topic: str | None = 
                 {"role": "user", "content": PROMPT.format(niche=STORY_NICHE, topic_line=topic_line,
                                                           examples_block=examples_block,
                                                           history=history)}]
-    for attempt in range(3):
+    best = None                          # publishable script with only cosmetic problems
+    for attempt in range(ATTEMPTS):
         raw = re.sub(r"<think>.*?</think>", "", _chat(client, models, messages), flags=re.DOTALL)
         try:
             s = _extract_json(raw)
             issues = _problems(s)
         except (ValueError, json.JSONDecodeError) as e:
             s, issues = None, [f"Invalid JSON: {e}"]
+        if issues == [HOOK_ISSUE]:
+            s = _shorten_hook(client, models, s)
+            issues = _problems(s)
+        if issues and s is not None and _soft_ok(s, issues) and (best is None or len(issues) < len(best[1])):
+            best = (s, issues)
         if not issues:
             try:
                 raw2 = _chat(client, models, [{"role": "system", "content": SYSTEM},
@@ -165,4 +208,7 @@ def write_story(cfg: Config, past_topics: list[str], forced_topic: str | None = 
         messages += [{"role": "assistant", "content": raw},
                      {"role": "user", "content": "Fix these problems and return the full JSON again: "
                                                  + " ".join(issues)}]
-    raise RuntimeError("Could not get a valid story after 3 attempts")
+    if best is not None:
+        print(f"  ✓ using the best story so far despite: {' '.join(best[1])}")
+        return _to_script(best[0])
+    raise RuntimeError(f"Could not get a valid story after {ATTEMPTS} attempts")
