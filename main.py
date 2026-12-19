@@ -59,6 +59,7 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
     from shorts_agent.dialogue import CHARACTERS, EDGE_VOICES
     film = script.get("format") == "film"
     dialogue = script.get("format") == "dialogue" or film
+    narrated = script.get("format") == "narrated"
 
     def voice_all():
         return [narrate_scene(sc["text"], EDGE_VOICES.get(sc.get("speaker"), cfg.voice),
@@ -123,6 +124,13 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
                 add_plate(cfg, base, scene["plate"], clip)
             else:
                 base.replace(clip)
+        elif narrated:                 # format v2: one narrator, no character stickers
+            base = workdir / f"scene_{i}_bg.mp4"
+            make_scene_clip(cfg, src, dur, base)
+            if scene.get("badge"):
+                add_badge(cfg, base, scene["badge"], clip)
+            else:
+                base.replace(clip)
         elif scene.get("speaker") in CHARACTERS:
             base = workdir / f"scene_{i}_bg.mp4"
             make_scene_clip(cfg, src, dur, base)
@@ -149,7 +157,7 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
                              hook=script["scenes"][0]["text"] if script.get("scenes") else None,
                              dialogue=dialogue, film=film), encoding="utf-8")
     final = workdir / "final.mp4"
-    assemble(cfg, workdir, clips, wavs, ass, final, badge=not dialogue)
+    assemble(cfg, workdir, clips, wavs, ass, final, badge=not (dialogue or narrated))
     print(f"   ✓ {final}  ({t0:.1f} s)")
 
     record = {"topic": script["topic"], "title": script["title"],
@@ -229,6 +237,14 @@ def wants_story(history: list[dict]) -> bool:
 
 
 def regular_script(cfg: Config, history: list[dict], topic: str | None, kind: str = ""):
+    if os.getenv("VIDEO_FORMAT", "v2") == "v2":
+        from shorts_agent import formats
+        from shorts_agent.trends import viral_examples
+        fmt = kind if kind in formats.FORMATS else formats.next_format(history)
+        examples = [] if topic else viral_examples("money" if fmt == "check" else "stories")
+        print(f"✍  Writing a {fmt} Short with AI… (format v2, one narrator)")
+        script = formats.write(cfg, fmt, [h["topic"] for h in history], topic, examples=examples)
+        return script, "cartoon", "27", {"rubric": fmt}
     if os.getenv("VIDEO_FORMAT", "dialogue") == "film":
         from shorts_agent.film import write_film
         print("✍  Writing a cartoon film episode with AI… (Buddy gets tricked, Ollie checks)")
@@ -286,7 +302,7 @@ def main():
     p.add_argument("--topic", help="force a topic instead of letting the agent choose")
     p.add_argument("--script-file", help="use a ready script.json (skips the AI step)")
     p.add_argument("--count", type=int, default=1, help="how many Shorts to make")
-    p.add_argument("--kind", choices=["", "story", "myth"], default=os.getenv("KIND", "").strip(),
+    p.add_argument("--kind", choices=["", "story", "myth", "list", "check"], default=os.getenv("KIND", "").strip(),
                    help="force a true money story or a myth-check episode (default: alternate)")
     p.add_argument("--mode", choices=["auto", "normal", "story", "storyday", "slot"],
                    default=(os.getenv("MODE") or "auto").strip().lower(),

@@ -16,7 +16,8 @@ CHARACTERS = {
 }
 # Human neural voices (Microsoft Edge TTS), tried first; Kokoro is the fallback (user, 12-15:
 # "make the heroes people and the voices more human").
-EDGE_VOICES = {"buddy": "en-US-AndrewNeural", "ollie": "en-US-ChristopherNeural"}
+EDGE_VOICES = {"buddy": "en-US-AndrewNeural", "ollie": "en-US-ChristopherNeural",
+               "narrator": "en-US-ChristopherNeural"}   # format v2: Ollie narrates alone
 CLOSING = "Buddy believes. Ollie checks. Follow, and don't get fooled."
 
 SYSTEM = """You are the head writer of "Ollie Checks", an English YouTube Shorts channel with
