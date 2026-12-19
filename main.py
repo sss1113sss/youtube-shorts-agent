@@ -72,7 +72,7 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
         from shorts_agent.voice import narrate_script
         narration = narrate_script([sc["text"] for sc in script["scenes"]],
                                    EDGE_VOICES.get("narrator", cfg.voice),
-                                   os.getenv("NARRATOR_RATE", "+4%"), workdir)
+                                   os.getenv("NARRATOR_RATE", "+5%"), workdir)
     if narration is None:
         narration = voice_all()
     if len(tts.engines_used) > 1:
