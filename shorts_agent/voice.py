@@ -5,6 +5,7 @@ Engine 2: Microsoft Edge neural voices (free, exact word timings, but often bloc
 Engine 3: Piper (free, local, last resort).
 """
 import asyncio
+import re
 import os
 import subprocess
 import sys
@@ -156,3 +157,61 @@ def narrate_scene(text: str, voice: str, rate: str, workdir: Path, idx: int,
     if not words:
         words = _even_timings(text, duration - PAUSE_AFTER_SCENE)
     return wav, duration, words
+
+
+def _pieces(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9']+", text.lower())
+
+
+def narrate_script(texts: list[str], voice: str, rate: str, workdir: Path):
+    """Read the whole script in ONE Edge call (one narrator), then cut it into scenes.
+
+    Line-by-line synthesis restarts the intonation on every sentence and adds a fixed pause,
+    which makes the narrator sound like a robot. One pass keeps natural pacing between
+    sentences. Returns the same list as narrate_scene for every scene, or None when Edge is
+    not available or its word timings cannot be matched to the scenes (the caller then voices
+    line by line as before)."""
+    if TTS_ENGINE not in ("auto", "edge") or _edge_broken:
+        return None
+    mp3 = workdir / "voice_full.mp3"
+    words = None
+    for attempt in range(3):
+        try:
+            words = asyncio.run(_edge(" ".join(t.strip() for t in texts), voice, rate, mp3))
+            break
+        except Exception as e:
+            print(f"   ! Edge TTS (whole script) failed ({type(e).__name__}), attempt {attempt + 1}/3")
+            time.sleep(3 * (attempt + 1))
+    if not words or not mp3.exists():
+        return None
+    # match Edge's word timings to scenes by counting normalized word pieces
+    need = [len(_pieces(t)) for t in texts]
+    tokens = [(s, e, len(_pieces(w))) for s, e, w in words]
+    if sum(need) != sum(n for _, _, n in tokens):
+        print("   (whole-script timings did not match the text: voicing line by line)")
+        return None
+    spans, i = [], 0
+    for n in need:
+        got, first = 0, i
+        while got < n and i < len(tokens):
+            got += tokens[i][2]
+            i += 1
+        if got != n:
+            print("   (whole-script timings did not match the scenes: voicing line by line)")
+            return None
+        spans.append((first, i))
+    total = probe_duration(mp3)
+    cuts = [0.0]
+    for (a, b), (c, _) in zip(spans, spans[1:]):
+        cuts.append((words[b - 1][1] + words[c][0]) / 2)    # middle of the pause between scenes
+    cuts.append(total)
+    out = []
+    for k, ((a, b), start, end) in enumerate(zip(spans, cuts, cuts[1:])):
+        wav = workdir / f"voice_{k}.wav"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp3), "-ss", f"{start:.3f}",
+                        "-to", f"{end:.3f}", "-ar", "48000", "-ac", "2", str(wav)], check=True)
+        dur = probe_duration(wav)
+        scene_words = [[s - start, e - start, w] for s, e, w in words[a:b]]
+        out.append((wav, dur, scene_words))
+    engines_used.add("edge")
+    return out
