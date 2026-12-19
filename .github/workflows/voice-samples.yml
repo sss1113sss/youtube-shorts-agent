@@ -1,0 +1,24 @@
+name: Voice samples (one-off, branch claude/voice-samples)
+on:
+  push:
+    branches: [claude/voice-samples]
+    paths: [tools/voice/samples.py]
+permissions:
+  contents: write
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "edge-tts>=6.1"
+      - run: python tools/voice/samples.py
+      - run: |
+          git config user.name "shorts-agent"
+          git config user.email "shorts-agent@users.noreply.github.com"
+          git add -f samples
+          git commit -m "Voice samples"
+          git push
