@@ -33,6 +33,11 @@ on:
         type: choice
         options: ["", pollinations, openrouter, "off"]
         default: ""
+      v2_format:
+        description: "Format v2 structure for this run (empty = next in turn)"
+        type: choice
+        options: ["", story, list, check]
+        default: ""
       preview:
         description: "Preview only: make the video but do NOT upload it to YouTube"
         type: boolean
@@ -132,6 +137,7 @@ jobs:
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
           VIDEO_FORMAT: ${{ github.event.inputs.format || vars.VIDEO_FORMAT || 'v2' }}  # 12-19: format v2 (one narrator, story/list/check in turn) after the channel analysis; dialogue = the old Ollie/Buddy stories
+          FORMAT_V2: ${{ github.event.inputs.v2_format }}
           STORY_FORMAT: always
           STORY_EVERY_DAYS: "0"  # cartoon story days turned off by the user on 2026-12-12
           SUBSCRIBER_GOAL: ${{ vars.SUBSCRIBER_GOAL || '0' }}   # 0 = no limit

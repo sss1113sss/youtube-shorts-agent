@@ -29,10 +29,16 @@ the true stories and hidden tricks behind money, business and everyday shopping.
 Ollie (a calm, witty retired businessman), tells each video. You write for the ear: short spoken
 sentences, concrete numbers, no filler, no greetings, no "did you know", no "in this video".
 You never invent facts, numbers, dates, names or quotations: only well-documented events and
-widely accepted facts. If you are not sure about a detail, leave it out. You answer with JSON only."""
+widely accepted facts. If you are not sure about a detail, leave it out. Many famous business
+anecdotes are legends (a quote nobody can source, an exact sales jump, a reason "they thought it
+was ugly"): state only what is documented, and mark a commonly told but unproven detail with
+"reportedly" or leave it out. The channel is called Ollie CHECKS: one wrong fact in the comments
+costs more than a weaker line. You answer with JSON only."""
 
 COMMON_RULES = """Rules for every line:
 - One spoken sentence, max 18 words. No line repeats what the viewer already knows.
+- Write numbers with digits and symbols ("$19 billion", "1876", "3x"), never in words: the hook
+  is shown on screen and digits catch the eye.
 - "image": a picture description for an illustrator, 10-25 English words, of THIS moment (people,
   objects, place, era, mood). Never text, letters, numbers, signs, receipts, screens, documents,
   newspapers or logos in the picture (they come out garbled). Never real brand names or real
@@ -74,7 +80,7 @@ Structure:
    what happened and the cost or gain in money.
 3. LAST LINE: a direct question that invites comments ("Which one would you have missed?").
 
-Length: 13-17 lines, 140-170 words in total (55-65 seconds spoken).""",
+Length: 13-16 lines, 125-155 words in total (50-60 seconds spoken).""",
 
     "check": """Write ONE check Short: Ollie checks a belief about money, shopping, prices,
 labels, banks, subscriptions or marketing that millions of people hold ({topic_line}).
@@ -97,7 +103,7 @@ Length: 9-13 lines, 95-125 words in total (35-50 seconds spoken).""",
 
 LIMITS = {  # format: (min lines, max lines, min words, max words)
     "story": (11, 18, 120, 175),
-    "list": (12, 18, 130, 180),
+    "list": (12, 17, 115, 165),
     "check": (8, 14, 85, 135),
 }
 
