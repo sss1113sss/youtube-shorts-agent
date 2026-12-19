@@ -67,7 +67,14 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
                               sc.get("voice") or (CHARACTERS[sc["speaker"]][1]
                                                   if sc.get("speaker") in CHARACTERS else None))
                 for i, sc in enumerate(script["scenes"])]
-    narration = voice_all()
+    narration = None
+    if script.get("format") == "narrated":          # one narrator: read the script in one pass
+        from shorts_agent.voice import narrate_script
+        narration = narrate_script([sc["text"] for sc in script["scenes"]],
+                                   EDGE_VOICES.get("narrator", cfg.voice),
+                                   os.getenv("NARRATOR_RATE", "+4%"), workdir)
+    if narration is None:
+        narration = voice_all()
     if len(tts.engines_used) > 1:
         print("   re-voicing all scenes so the whole video has the same voice")
         narration = voice_all()
