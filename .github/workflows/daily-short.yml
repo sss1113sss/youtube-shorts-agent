@@ -24,9 +24,9 @@ on:
         options: [auto, normal, story, slot]
         default: auto
       format:
-        description: "Episode format for this run (empty = the usual one; film = cartoon film)"
+        description: "Episode format for this run (empty = the usual one: v2; dialogue = old Ollie/Buddy stories; film = cartoon film)"
         type: choice
-        options: ["", dialogue, film]
+        options: ["", v2, dialogue, film]
         default: ""
       animator:
         description: "Animation service for this run (empty = the usual one)"
@@ -56,7 +56,7 @@ jobs:
             shorts_agent/slots.py
       - id: check
         env:
-          VIDEO_FORMAT: ${{ github.event.inputs.format || 'dialogue' }}  # 12-15: one format only (true stories) after the channel analysis
+          VIDEO_FORMAT: ${{ github.event.inputs.format || vars.VIDEO_FORMAT || 'v2' }}  # 12-19: format v2 (one narrator, story/list/check in turn) after the channel analysis; dialogue = the old Ollie/Buddy stories
           STORY_FORMAT: always
           STORY_EVERY_DAYS: "0"  # cartoon story days turned off by the user on 2026-12-12
         run: |
@@ -80,7 +80,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main   # the latest history, not the commit the schedule fired on
+          # the latest history on main, not the commit the schedule fired on; a manual run on
+          # another branch (a preview of a change) uses that branch's code
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref_name || 'main' }}
           fetch-depth: 20   # enough history to rebase the history commit if main moved
 
       - uses: actions/setup-python@v5
@@ -129,7 +131,7 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
-          VIDEO_FORMAT: ${{ github.event.inputs.format || 'dialogue' }}  # 12-15: one format only (true stories) after the channel analysis
+          VIDEO_FORMAT: ${{ github.event.inputs.format || vars.VIDEO_FORMAT || 'v2' }}  # 12-19: format v2 (one narrator, story/list/check in turn) after the channel analysis; dialogue = the old Ollie/Buddy stories
           STORY_FORMAT: always
           STORY_EVERY_DAYS: "0"  # cartoon story days turned off by the user on 2026-12-12
           SUBSCRIBER_GOAL: ${{ vars.SUBSCRIBER_GOAL || '0' }}   # 0 = no limit

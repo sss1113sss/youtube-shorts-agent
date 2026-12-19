@@ -1,0 +1,253 @@
+"""Format v2 (channel analysis of 2026-12-19): one narrator, 40-65 seconds, three formats that
+take turns, so the channel does not look like one template repeated three times a day.
+
+Why (numbers from the analysis, see README "Format v2"):
+- The old 100-140 s Ollie/Buddy dialogue stories got 0-6 views each; growing money-story
+  channels (History Secrets USA, Behind the Fame, Drew Carrell) post 60-80 s narrated videos
+  or very short 5-10 s ones. The video that worked best on our channel (a label myth, 359 views)
+  was a short "check" of something people believe.
+- Buddy's interruptions and the fixed sign-off line added 20-40 s where viewers swipe away.
+- YouTube does not monetize "templated storylines" or "characters put in the same situation
+  over and over with the same outcome", so the agent now rotates three different structures.
+
+Formats:
+  story  one true money/business story with a twist (50-65 s)
+  list   "3 companies that..." three short true examples, the strongest last (55-65 s)
+  check  Ollie checks a money or shopping belief: claim, verdict, why, what to do (35-50 s)
+"""
+import json
+import os
+import re
+
+from .config import Config
+from .writer import FALLBACK_MODELS, _chat, _client, _extract_json
+
+FORMATS = ["story", "list", "check"]
+
+SYSTEM = """You are the head writer of "Ollie Checks", an English YouTube Shorts channel about
+the true stories and hidden tricks behind money, business and everyday shopping. One narrator,
+Ollie (a calm, witty retired businessman), tells each video. You write for the ear: short spoken
+sentences, concrete numbers, no filler, no greetings, no "did you know", no "in this video".
+You never invent facts, numbers, dates, names or quotations: only well-documented events and
+widely accepted facts. If you are not sure about a detail, leave it out. You answer with JSON only."""
+
+COMMON_RULES = """Rules for every line:
+- One spoken sentence, max 18 words. No line repeats what the viewer already knows.
+- "image": a picture description for an illustrator, 10-25 English words, of THIS moment (people,
+  objects, place, era, mood). Never text, letters, numbers, signs, receipts, screens, documents,
+  newspapers or logos in the picture (they come out garbled). Never real brand names or real
+  people's faces: describe people generically ("a young inventor in a 1950s workshop").
+- "badge": only where a year, amount or counter matters, max 14 characters ("1997", "$750,000",
+  "#3", "FALSE"). 3-7 badges in total.
+- Title: max 55 characters, a concrete number or stake plus curiosity, true, not a lie, no emojis
+  in the middle of words. It must make sense alone in the Shorts feed.
+- Description: 1-2 sentences + 3-5 hashtags (#shorts #money #business ...).
+- No sign-off, no "follow for more", no "like and subscribe": viewers swipe away at a sign-off."""
+
+PROMPTS = {
+    "story": """Write ONE story Short: a TRUE, well-documented story about money, business, a
+product or a deal that most viewers have not heard ({topic_line}).
+
+Structure:
+1. HOOK (line 1, max 9 words): the most surprising true outcome, with a number, amount or year.
+   It is shown as big text on the first frame, so it must make sense alone.
+   Example style: "They turned down Google for $750,000."
+2. CONTEXT (2-3 lines): who, when, what they wanted. Concrete year and place.
+3. TENSION (3-5 lines): the decision, the deal or the mistake, step by step, with numbers.
+   Around the middle, one line that opens a loop ("But the real problem was the contract.").
+4. TWIST (2 lines): what happened next, true and ironic or surprising.
+5. LAST LINE: one short line that sends the viewer back to the hook or asks them a direct
+   question they want to answer in the comments ("Would you have sold?").
+
+Length: 12-17 lines, 130-165 words in total (50-65 seconds spoken).""",
+
+    "list": """Write ONE list Short: THREE short TRUE examples on one theme about companies,
+products or deals ({topic_line}). Themes that work: "3 companies that lost billions over one
+tiny decision", "3 products everyone laughed at that made billions", "3 deals that looked
+stupid and made a fortune", "3 brands that were saved by an accident".
+
+Structure:
+1. HOOK (line 1, max 9 words): the theme with the strongest number, e.g. "These 3 companies
+   lost billions over one email." It is shown as big text on the first frame.
+2. EXAMPLE 1 (3-4 lines), EXAMPLE 2 (3-4 lines), EXAMPLE 3 (3-5 lines, the most shocking one is
+   saved for last). Each example starts with its number badge "#1", "#2", "#3" and gives year,
+   what happened and the cost or gain in money.
+3. LAST LINE: a direct question that invites comments ("Which one would you have missed?").
+
+Length: 13-17 lines, 140-170 words in total (55-65 seconds spoken).""",
+
+    "check": """Write ONE check Short: Ollie checks a belief about money, shopping, prices,
+labels, banks, subscriptions or marketing that millions of people hold ({topic_line}).
+Examples of beliefs: "Buying in bulk always saves money", "Expiry dates mean the food is bad",
+"A 0% loan is free", "Turning your phone off saves data plans money". General facts only:
+no personal financial, investment, legal or medical advice.
+
+Structure:
+1. HOOK (line 1, max 9 words): the belief as viewers say it, e.g. "You think buying in bulk
+   saves you money." It is shown as big text on the first frame.
+2. VERDICT (line 2): "Ollie checked it: mostly false." (or true / half true) with badge
+   "FALSE", "TRUE" or "HALF TRUE".
+3. WHY (4-6 lines): where the belief comes from and how it really works, with one concrete
+   number or example.
+4. WHAT TO DO (1-2 lines): a simple, safe, widely accepted tip.
+5. LAST LINE: a direct question to the viewer about their own habit.
+
+Length: 9-13 lines, 95-125 words in total (35-50 seconds spoken).""",
+}
+
+LIMITS = {  # format: (min lines, max lines, min words, max words)
+    "story": (11, 18, 120, 175),
+    "list": (12, 18, 130, 180),
+    "check": (8, 14, 85, 135),
+}
+
+PROMPT = """{body}
+
+{rules}
+{examples_block}
+Do NOT repeat or closely overlap any of these previous topics:
+{history}
+
+Also never use these overused stories (other channels made them viral already): the red
+paperclip traded for a house, Ronald Wayne selling his Apple stake, the McDonald brothers and
+Ray Kroc, the Pet Rock, bubble wrap's invention, the man who sold the Eiffel Tower, Blockbuster
+turning down Netflix.
+
+Return ONLY JSON:
+{{"topic": "...", "title": "...", "description": "...", "tags": ["..."],
+  "lines": [{{"text": "...", "image": "...", "badge": "1997"}}, {{"text": "...", "image": "..."}}]}}"""
+
+EDITOR = """You are a strict editor of viral YouTube Shorts. Make more viewers watch this to the
+end and rewatch it: the first line is the strongest true fact (max 9 words, with a number), every
+line adds something new, cut filler and repeated ideas, keep numbers concrete, the last line
+lands fast. Remove anything you are not sure is true. Keep the same format, the same topic, the
+same JSON shape with image/badge fields, and the length limits: {limits}. Do not add a sign-off.
+
+Script:
+{script}
+
+Return ONLY the improved JSON."""
+
+
+def next_format(history: list[dict]) -> str:
+    """Rotate story -> list -> check, so the same structure never runs twice in a row.
+    FORMAT_V2=story|list|check forces one."""
+    forced = os.getenv("FORMAT_V2", "").strip().lower()
+    if forced in FORMATS:
+        return forced
+    for rec in reversed(history):
+        if rec.get("kind") in FORMATS:
+            return FORMATS[(FORMATS.index(rec["kind"]) + 1) % len(FORMATS)]
+    return FORMATS[0]
+
+
+def _problems(s: dict, fmt: str) -> list[str]:
+    lo_l, hi_l, lo_w, hi_w = LIMITS[fmt]
+    issues = []
+    lines = s.get("lines") or []
+    if not lo_l <= len(lines) <= hi_l:
+        issues.append(f"Use {lo_l + 1}-{hi_l - 1} lines (you used {len(lines)}).")
+    words = sum(len(str(l.get("text", "")).split()) for l in lines)
+    if not lo_w <= words <= hi_w:
+        issues.append(f"Use {lo_w + 10}-{hi_w - 10} words in total (you wrote {words}).")
+    if any(not l.get("text") or not l.get("image") for l in lines):
+        issues.append('Every line needs "text" and "image".')
+    if lines and len(str(lines[0].get("text", "")).split()) > 10:
+        issues.append("The first line (hook) must be at most 9 words.")
+    if any(len(str(l.get("text", "")).split()) > 22 for l in lines):
+        issues.append("Every line must be at most 18 words.")
+    if any(len(str(l.get("badge") or "")) > 16 for l in lines):
+        issues.append("Badges must be at most 14 characters.")
+    title = str(s.get("title") or "")
+    if not title or len(title) > 70:
+        issues.append("Title must be present and at most 55 characters.")
+    last = str(lines[-1].get("text", "")).lower() if lines else ""
+    if re.search(r"\b(subscribe|follow for|like and)\b", last):
+        issues.append("Remove the sign-off from the last line.")
+    return issues
+
+
+HOOK_ISSUE = "The first line (hook) must be at most 9 words."
+
+
+def _soft_ok(s: dict, fmt: str, issues: list[str]) -> bool:
+    """Publishable despite small problems (a slightly long hook or word count)."""
+    lo_l, hi_l, lo_w, hi_w = LIMITS[fmt]
+    words = sum(len(str(l.get("text", "")).split()) for l in s.get("lines") or [])
+    for issue in issues:
+        if issue == HOOK_ISSUE:
+            continue
+        if issue.startswith("Use ") and "words" in issue and lo_w - 20 <= words <= hi_w + 25:
+            continue
+        return False
+    return True
+
+
+def _to_script(s: dict, fmt: str) -> dict:
+    scenes = []
+    for l in s["lines"]:
+        image = str(l["image"]).strip()
+        sc = {"speaker": "narrator", "voice": "bm_george",   # Kokoro fallback = Ollie's voice
+              "text": str(l["text"]).strip(), "image": image,
+              "query": " ".join(re.findall(r"[a-zA-Z]+", image)[:3]) or "money"}
+        if l.get("badge") and scenes:   # no badge on the hook: the big hook text is there
+            sc["badge"] = str(l["badge"]).strip().upper()[:16]
+        scenes.append(sc)
+    title = str(s["title"]).strip()
+    if not title.lower().endswith("#shorts"):
+        title = title[:90] + " #Shorts"
+    return {"topic": s["topic"], "title": title, "description": s.get("description", ""),
+            "tags": s.get("tags", []), "scenes": scenes, "format": "narrated", "kind": fmt}
+
+
+def write(cfg: Config, fmt: str, past_topics: list[str], forced_topic: str | None = None,
+          examples: list[str] | None = None) -> dict:
+    client, model = _client(cfg)
+    models = [model] + [m for m in FALLBACK_MODELS.get(cfg.llm_provider, []) if m != model]
+    history = "\n".join(f"- {t}" for t in past_topics[-120:]) or "- (none yet)"
+    topic_line = (f"the topic is: {forced_topic}" if forced_topic
+                  else "choose the topic yourself")
+    examples_block = ""
+    if examples and not forced_topic:
+        examples_block = ("\nShorts in this niche that got many views. Learn only WHY they work "
+                          "(hook, number, pace); never retell the same story or copy titles:\n"
+                          + "\n".join(f"- {e}" for e in examples) + "\n")
+    body = PROMPTS[fmt].format(topic_line=topic_line)
+    messages = [{"role": "system", "content": SYSTEM},
+                {"role": "user", "content": PROMPT.format(body=body, rules=COMMON_RULES,
+                                                          examples_block=examples_block,
+                                                          history=history)}]
+    lo_l, hi_l, lo_w, hi_w = LIMITS[fmt]
+    limits = f"{lo_l + 1}-{hi_l - 1} lines, {lo_w + 10}-{hi_w - 10} words"
+    best = None
+    for attempt in range(5):
+        raw = re.sub(r"<think>.*?</think>", "", _chat(client, models, messages), flags=re.DOTALL)
+        try:
+            s = _extract_json(raw)
+            issues = _problems(s, fmt)
+        except (ValueError, json.JSONDecodeError) as e:
+            s, issues = None, [f"Invalid JSON: {e}"]
+        if s is not None and issues and _soft_ok(s, fmt, issues):
+            if best is None or len(issues) < len(best[1]):
+                best = (s, issues)
+        if not issues:
+            try:
+                raw2 = _chat(client, models, [{"role": "system", "content": SYSTEM},
+                                              {"role": "user", "content": EDITOR.format(
+                                                  limits=limits,
+                                                  script=json.dumps(s, ensure_ascii=False))}])
+                edited = _extract_json(re.sub(r"<think>.*?</think>", "", raw2, flags=re.DOTALL))
+                if not _problems(edited, fmt):
+                    s = edited
+                    print("   editor pass: ok")
+            except Exception as e:
+                print(f"   editor pass skipped: {type(e).__name__}")
+            return _to_script(s, fmt)
+        print(f"  ↻ {fmt} revision {attempt + 1}: {' '.join(issues)}")
+        messages += [{"role": "assistant", "content": raw},
+                     {"role": "user", "content": "Fix these problems and return the full JSON "
+                                                 "again: " + " ".join(issues)}]
+    if best is not None:
+        print(f"  ✓ using the best {fmt} script so far despite: {' '.join(best[1])}")
+        return _to_script(best[0], fmt)
+    raise RuntimeError(f"Could not get a valid {fmt} script after 5 attempts")
