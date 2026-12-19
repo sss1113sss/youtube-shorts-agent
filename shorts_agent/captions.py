@@ -35,6 +35,9 @@ def _chunks(words):
 
 
 HOOK_SECONDS = 2.6
+# The big hook text of the first seconds sits in the lower part of the frame, just above the
+# captions (user, 12-20: "lower it"). HOOK_MARGIN = pixels from the bottom of a 1920 px frame.
+HOOK_MARGIN = int(os.getenv("HOOK_MARGIN", "420"))
 
 
 def _hook_text(text: str) -> str:
@@ -67,7 +70,7 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Hook,{font},96,&H0000E5FF,&H0000E5FF,&H00000000,&H90000000,1,0,0,0,100,100,1,0,1,9,4,8,60,60,340,1
+Style: Hook,{font},96,&H0000E5FF,&H0000E5FF,&H00000000,&H90000000,1,0,0,0,100,100,1,0,1,9,4,2,60,60,{HOOK_MARGIN},1
 Style: Main,{font},{CAPTION_SIZE},&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,1,0,0,0,100,100,1,0,1,5,2,2,60,60,{margin},1
 Style: Talk,{font},{CAPTION_SIZE},&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,1,0,0,0,100,100,1,0,1,5,2,2,60,60,{margin},1
 
