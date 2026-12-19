@@ -65,7 +65,7 @@ Structure:
 5. LAST LINE: one short line that sends the viewer back to the hook or asks them a direct
    question they want to answer in the comments ("Would you have sold?").
 
-Length: 12-17 lines, 130-165 words in total (50-65 seconds spoken).""",
+Length: 12-16 lines, 110-140 words in total (50-60 seconds spoken).""",
 
     "list": """Write ONE list Short: THREE short TRUE examples on one theme about companies,
 products or deals ({topic_line}). Themes that work: "3 companies that lost billions over one
@@ -80,7 +80,7 @@ Structure:
    what happened and the cost or gain in money.
 3. LAST LINE: a direct question that invites comments ("Which one would you have missed?").
 
-Length: 13-16 lines, 125-155 words in total (50-60 seconds spoken).""",
+Length: 12-16 lines, 115-145 words in total (50-60 seconds spoken).""",
 
     "check": """Write ONE check Short: Ollie checks a belief about money, shopping, prices,
 labels, banks, subscriptions or marketing that millions of people hold ({topic_line}).
@@ -98,13 +98,13 @@ Structure:
 4. WHAT TO DO (1-2 lines): a simple, safe, widely accepted tip.
 5. LAST LINE: a direct question to the viewer about their own habit.
 
-Length: 9-13 lines, 95-125 words in total (35-50 seconds spoken).""",
+Length: 9-12 lines, 80-105 words in total (35-45 seconds spoken).""",
 }
 
 LIMITS = {  # format: (min lines, max lines, min words, max words)
-    "story": (11, 18, 120, 175),
-    "list": (12, 17, 115, 165),
-    "check": (8, 14, 85, 135),
+    "story": (11, 17, 100, 150),
+    "list": (11, 17, 105, 155),
+    "check": (8, 13, 70, 115),
 }
 
 PROMPT = """{body}
@@ -189,12 +189,20 @@ def _soft_ok(s: dict, fmt: str, issues: list[str]) -> bool:
     return True
 
 
+_DOLLARS = re.compile(r"(\d[\d.,]*)\s+(thousand|million|billion|trillion)\s+dollars", re.I)
+
+
+def _digits(text: str) -> str:
+    """'1.6 million dollars' -> '$1.6 million' (the hook is shown on screen; TTS reads both)."""
+    return _DOLLARS.sub(lambda m: f"${m.group(1)} {m.group(2).lower()}", text)
+
+
 def _to_script(s: dict, fmt: str) -> dict:
     scenes = []
     for l in s["lines"]:
         image = str(l["image"]).strip()
         sc = {"speaker": "narrator", "voice": "bm_george",   # Kokoro fallback = Ollie's voice
-              "text": str(l["text"]).strip(), "image": image,
+              "text": _digits(str(l["text"]).strip()), "image": image,
               "query": " ".join(re.findall(r"[a-zA-Z]+", image)[:3]) or "money"}
         if l.get("badge") and scenes:   # no badge on the hook: the big hook text is there
             sc["badge"] = str(l["badge"]).strip().upper()[:16]
