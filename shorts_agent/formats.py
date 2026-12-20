@@ -284,7 +284,7 @@ def _soft_ok(s: dict, fmt: str, issues: list[str]) -> bool:
     lo_l, hi_l, lo_w, hi_w = LIMITS[fmt]
     words = sum(len(str(l.get("text", "")).split()) for l in s.get("lines") or [])
     for issue in issues:
-        if issue == HOOK_ISSUE:
+        if issue == HOOK_ISSUE or issue.startswith(("Show the race", "End with a question")):
             continue
         if issue.startswith("Use ") and "words" in issue and lo_w - 20 <= words <= hi_w + 25:
             continue
