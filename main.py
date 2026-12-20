@@ -164,7 +164,19 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
                              hook=script["scenes"][0]["text"] if script.get("scenes") else None,
                              dialogue=dialogue, film=film), encoding="utf-8")
     final = workdir / "final.mp4"
-    assemble(cfg, workdir, clips, wavs, ass, final, badge=not (dialogue or narrated))
+    sfx = None
+    if narrated:
+        from shorts_agent import sfx as sfx_mod
+        if sfx_mod.enabled():
+            starts, t1 = [], 0.0
+            for sc, (_, d, _) in zip(script["scenes"], narration):
+                if sc.get("badge"):
+                    starts.append(t1 + 0.15)            # the badge fades in at the scene start
+                t1 += d
+            events = [(s, "pop") for s in starts[:-1]] + [(s, "ding") for s in starts[-1:]]
+            if events:
+                sfx = sfx_mod.track(t0, events, workdir / "sfx.wav")
+    assemble(cfg, workdir, clips, wavs, ass, final, badge=not (dialogue or narrated), sfx=sfx)
     print(f"   ✓ {final}  ({t0:.1f} s)")
 
     record = {"topic": script["topic"], "title": script["title"],

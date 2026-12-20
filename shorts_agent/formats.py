@@ -25,7 +25,7 @@ import re
 from .config import Config
 from .writer import FALLBACK_MODELS, _chat, _client, _extract_json
 
-FORMATS = ["lesson", "idea", "story", "check"]
+FORMATS = ["race", "lesson", "idea", "story", "check"]
 
 SYSTEM = """You are the head writer of "Ollie Checks", an English YouTube Shorts channel about
 personal finance, financial literacy and business ideas: how money really works, the mistakes
@@ -44,21 +44,50 @@ money figures as typical ranges with their catch; no get-rich-quick, no crypto o
 no gambling. You answer with JSON only."""
 
 COMMON_RULES = """Rules for every line:
-- One spoken sentence, max 18 words. No line repeats what the viewer already knows.
+- One spoken sentence, max 14 words, so the picture changes every 2-4 seconds (the money Shorts
+  that break out change the picture every 1.5-2.5 s). No line repeats what the viewer knows.
 - Write numbers with digits and symbols ("$19 billion", "1876", "3x"), never in words: the hook
   is shown on screen and digits catch the eye.
 - "image": a picture description for an illustrator, 10-25 English words, of THIS moment (people,
   objects, place, era, mood). Never text, letters, numbers, signs, receipts, screens, documents,
   newspapers or logos in the picture (they come out garbled). Never real brand names or real
   people's faces: describe people generically ("a young inventor in a 1950s workshop").
-- "badge": only where a year, amount or counter matters, max 14 characters ("1997", "$750,000",
-  "#3", "FALSE"). 3-7 badges in total.
+- "badge": where a year, amount, counter or the math matters, max 22 characters. Show the math
+  on screen as the narrator says it, like the breakout money Shorts do: "365 x $10 = $3,650",
+  "YEAR 20: $7,175", "$1,000 -> $620", "1997", "#3", "FALSE". 4-8 badges in total.
+- People who appear in several lines keep a role name ("the Jar Guy", "the Spender") and the
+  SAME look, described with the same words in every "image" ("a skinny man in a red striped
+  shirt and blue cap"), so viewers can follow them.
 - Title: max 55 characters, a concrete number or stake plus curiosity, true, not a lie, no emojis
   in the middle of words. It must make sense alone in the Shorts feed.
 - Description: 1-2 sentences + 3-5 hashtags (#shorts #money #business ...).
-- No sign-off, no "follow for more", no "like and subscribe": viewers swipe away at a sign-off."""
+- No sign-off, no "follow for more", no "like and subscribe": viewers swipe away at a sign-off.
+  The last line may be a question ("Which one are you?") and, at most, a share nudge ("Send this
+  to someone who keeps cash in a jar.")."""
 
 PROMPTS = {
+    "race": """Write ONE race Short: two or three people start with the SAME money (the same
+$1,000, the same salary, the same $2,000 to start a business) and make different, everyday
+choices; we jump through time and watch what happens to each ({topic_line}). This is the
+structure of the money Shorts that broke out in December 2026 ("Same jail, same salary, only one
+escaped", "Same $2,000, 4 sons, one made 174x more", "Three friends got $1,000 each, and the one
+who never spent it got poorer").
+
+Structure:
+1. HOOK (line 1, max 12 words): the surprising outcome as a contradiction, e.g. "Three friends
+   got $1,000 each. The one who saved it got poorer." Shown as big text on the first frame.
+2. THE CHOICES (1 line per person): who does what, each with a role name and a fixed look.
+3. THE RACE (5-8 lines): jump through time with a time badge ("YEAR 1", "YEAR 5", "YEAR 20" or
+   "MONTH 3") and the money badge for each person. One setback or surprise in the middle (a
+   crash, a repair, a price rise) and one short line of dialogue from a character.
+4. THE REVEAL (1-2 lines): the final numbers side by side, and the one idea behind them
+   (compounding, inflation, debt interest, owning vs renting tools, reinvesting).
+5. LAST LINE: "Which one are you?" style question, optionally with a share nudge.
+The math must be realistic and stated as an example with its assumption ("at about 7% a year,
+the long-run average of the US stock market"), never as a promise.
+
+Length: 12-17 lines, 105-140 words in total (45-60 seconds spoken).""",
+
     "story": """Write ONE story Short: a TRUE, well-documented story about money or business (a
 founder, a deal, a costly money decision, how a small business grew) that most viewers have not
 heard and that teaches a money lesson ({topic_line}).
@@ -130,7 +159,8 @@ Length: 9-12 lines, 80-105 words in total (35-45 seconds spoken).""",
 
 LIMITS = {  # format: (min lines, max lines, min words, max words)
     "story": (11, 17, 100, 150),
-    "lesson": (9, 15, 85, 135),
+    "race": (11, 19, 95, 150),
+    "lesson": (9, 16, 85, 135),
     "idea": (10, 16, 95, 145),
     "check": (8, 13, 70, 115),
 }
@@ -198,8 +228,8 @@ def _fact_check(client, models, s: dict, fmt: str, limits: str) -> dict:
 
 
 def next_format(history: list[dict]) -> str:
-    """Rotate lesson -> idea -> story -> check, so the same structure never runs twice in a row.
-    FORMAT_V2=lesson|idea|story|check forces one."""
+    """Rotate race -> lesson -> idea -> story -> check, so the same structure never runs twice in
+    a row. FORMAT_V2=race|lesson|idea|story|check forces one."""
     forced = os.getenv("FORMAT_V2", "").strip().lower()
     if forced in FORMATS:
         return forced
@@ -220,12 +250,13 @@ def _problems(s: dict, fmt: str) -> list[str]:
         issues.append(f"Use {lo_w + 10}-{hi_w - 10} words in total (you wrote {words}).")
     if any(not l.get("text") or not l.get("image") for l in lines):
         issues.append('Every line needs "text" and "image".')
-    if lines and len(str(lines[0].get("text", "")).split()) > 10:
-        issues.append("The first line (hook) must be at most 9 words.")
-    if any(len(str(l.get("text", "")).split()) > 22 for l in lines):
-        issues.append("Every line must be at most 18 words.")
-    if any(len(str(l.get("badge") or "")) > 16 for l in lines):
-        issues.append("Badges must be at most 14 characters.")
+    hook_max = 13 if fmt == "race" else 10
+    if lines and len(str(lines[0].get("text", "")).split()) > hook_max:
+        issues.append(HOOK_ISSUE)
+    if any(len(str(l.get("text", "")).split()) > 18 for l in lines):
+        issues.append("Every line must be at most 14 words.")
+    if any(len(str(l.get("badge") or "")) > 24 for l in lines):
+        issues.append("Badges must be at most 22 characters.")
     title = str(s.get("title") or "")
     if not title or len(title) > 70:
         issues.append("Title must be present and at most 55 characters.")
@@ -235,7 +266,7 @@ def _problems(s: dict, fmt: str) -> list[str]:
     return issues
 
 
-HOOK_ISSUE = "The first line (hook) must be at most 9 words."
+HOOK_ISSUE = "The first line (hook) must be at most 9 words (12 in a race)."
 
 
 def _soft_ok(s: dict, fmt: str, issues: list[str]) -> bool:
@@ -267,7 +298,7 @@ def _to_script(s: dict, fmt: str) -> dict:
               "text": _digits(str(l["text"]).strip()), "image": image,
               "query": " ".join(re.findall(r"[a-zA-Z]+", image)[:3]) or "money"}
         if l.get("badge") and scenes:   # no badge on the hook: the big hook text is there
-            sc["badge"] = str(l["badge"]).strip().upper()[:16]
+            sc["badge"] = str(l["badge"]).strip().upper()[:24]
         scenes.append(sc)
     title = str(s["title"]).strip()
     if not title.lower().endswith("#shorts"):
