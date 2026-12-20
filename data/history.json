@@ -297,5 +297,14 @@
     "video_id": "9cb6odoJm2E",
     "kind": "check",
     "rubric": "check"
+  },
+  {
+    "topic": "The $2,000 Race: Cash vs Spending vs Index Investing",
+    "title": "Same $2,000, 3 Friends: The Safe One Lost Half #Shorts",
+    "created": "2026-12-20T23:34:30.994946+00:00",
+    "file": "/home/runner/work/youtube-shorts-agent/youtube-shorts-agent/output/20261220-232600-the-2-000-race-cash-vs-spending-vs-index-investing/final.mp4",
+    "video_id": "__P-xAkVoys",
+    "kind": "race",
+    "rubric": "race"
   }
 ]
