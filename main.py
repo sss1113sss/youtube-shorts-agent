@@ -248,7 +248,7 @@ def regular_script(cfg: Config, history: list[dict], topic: str | None, kind: st
         from shorts_agent import formats
         from shorts_agent.trends import viral_examples
         fmt = kind if kind in formats.FORMATS else formats.next_format(history)
-        examples = [] if topic else viral_examples("money" if fmt == "check" else "stories")
+        examples = [] if topic else viral_examples("stories" if fmt == "story" else "money")
         print(f"✍  Writing a {fmt} Short with AI… (format v2, one narrator)")
         script = formats.write(cfg, fmt, [h["topic"] for h in history], topic, examples=examples)
         return script, "cartoon", "27", {"rubric": fmt}
@@ -309,7 +309,7 @@ def main():
     p.add_argument("--topic", help="force a topic instead of letting the agent choose")
     p.add_argument("--script-file", help="use a ready script.json (skips the AI step)")
     p.add_argument("--count", type=int, default=1, help="how many Shorts to make")
-    p.add_argument("--kind", choices=["", "story", "myth", "list", "check"], default=os.getenv("KIND", "").strip(),
+    p.add_argument("--kind", choices=["", "story", "myth", "lesson", "idea", "check"], default=os.getenv("KIND", "").strip(),
                    help="force a true money story or a myth-check episode (default: alternate)")
     p.add_argument("--mode", choices=["auto", "normal", "story", "storyday", "slot"],
                    default=(os.getenv("MODE") or "auto").strip().lower(),

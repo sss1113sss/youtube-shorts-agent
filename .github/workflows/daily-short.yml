@@ -36,7 +36,7 @@ on:
       v2_format:
         description: "Format v2 structure for this run (empty = next in turn)"
         type: choice
-        options: ["", story, list, check]
+        options: ["", lesson, idea, story, check]
         default: ""
       preview:
         description: "Preview only: make the video but do NOT upload it to YouTube"
