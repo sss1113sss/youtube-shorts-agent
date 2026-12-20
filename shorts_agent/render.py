@@ -67,7 +67,7 @@ def add_speaker(cfg: Config, clip: Path, speaker: str, out: Path):
 
 
 def assemble(cfg: Config, workdir: Path, scene_clips: list[Path], voice_wavs: list[Path],
-             ass_file: Path, out: Path, badge: bool = True):
+             ass_file: Path, out: Path, badge: bool = True, sfx: Path | None = None):
     # 1) join scene videos and narration
     (workdir / "videos.txt").write_text("".join(f"file '{p.name}'\n" for p in scene_clips))
     (workdir / "voices.txt").write_text("".join(f"file '{p.name}'\n" for p in voice_wavs))
@@ -85,6 +85,11 @@ def assemble(cfg: Config, workdir: Path, scene_clips: list[Path], voice_wavs: li
                  f"[1:a][m]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]")
     else:
         audio = "[1:a]anull[a]"
+    if sfx is not None and sfx.exists():         # pops and a register bell on the number badges
+        sfx_index = inputs.count("-i")
+        inputs += ["-i", sfx.name]
+        audio = audio.replace("[a]", "[pre]") + (
+            f";[pre][{sfx_index}:a]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]")
 
     # 3) burn captions, add the owl mascot badge (top-left; not in dialogue videos, where
     #    Ollie is on screen anyway), mix audio, encode for YouTube
