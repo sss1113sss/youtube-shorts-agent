@@ -10,10 +10,13 @@ Why (numbers from the analysis, see README "Format v2"):
 - YouTube does not monetize "templated storylines" or "characters put in the same situation
   over and over with the same outcome", so the agent now rotates three different structures.
 
-Formats:
-  story  one true money/business story with a twist (50-65 s)
-  list   "3 companies that..." three short true examples, the strongest last (55-65 s)
-  check  Ollie checks a money or shopping belief: claim, verdict, why, what to do (35-50 s)
+Topics (user, 2026-12-20): only finance, financial literacy and business ideas.
+
+Formats (they take turns):
+  lesson  one financial literacy idea explained with a concrete number (40-55 s)
+  idea    one real small-business idea: how it makes money, rough costs, the catch (45-60 s)
+  story   one true money/business story with a twist and a lesson (50-60 s)
+  check   Ollie checks a money belief: claim, verdict, why, what to do (35-45 s)
 """
 import json
 import os
@@ -22,10 +25,11 @@ import re
 from .config import Config
 from .writer import FALLBACK_MODELS, _chat, _client, _extract_json
 
-FORMATS = ["story", "list", "check"]
+FORMATS = ["lesson", "idea", "story", "check"]
 
 SYSTEM = """You are the head writer of "Ollie Checks", an English YouTube Shorts channel about
-the true stories and hidden tricks behind money, business and everyday shopping. One narrator,
+personal finance, financial literacy and business ideas: how money really works, the mistakes
+that keep people broke, and real ways small businesses make money. One narrator,
 Ollie (a calm, witty retired businessman), tells each video. You write for the ear: short spoken
 sentences, concrete numbers, no filler, no greetings, no "did you know", no "in this video".
 You never invent facts, numbers, dates, names or quotations: only well-documented events and
@@ -33,7 +37,11 @@ widely accepted facts. If you are not sure about a detail, leave it out. Many fa
 anecdotes are legends (a quote nobody can source, an exact sales jump, a reason "they thought it
 was ugly"): state only what is documented, and mark a commonly told but unproven detail with
 "reportedly" or leave it out. The channel is called Ollie CHECKS: one wrong fact in the comments
-costs more than a weaker line. You answer with JSON only."""
+costs more than a weaker line.
+Money rules: general education only, never personal financial, investment, tax or legal advice;
+never name a stock, coin or fund to buy; never promise income ("make $10,000 a month"), and give
+money figures as typical ranges with their catch; no get-rich-quick, no crypto or trading tips,
+no gambling. You answer with JSON only."""
 
 COMMON_RULES = """Rules for every line:
 - One spoken sentence, max 18 words. No line repeats what the viewer already knows.
@@ -51,8 +59,9 @@ COMMON_RULES = """Rules for every line:
 - No sign-off, no "follow for more", no "like and subscribe": viewers swipe away at a sign-off."""
 
 PROMPTS = {
-    "story": """Write ONE story Short: a TRUE, well-documented story about money, business, a
-product or a deal that most viewers have not heard ({topic_line}).
+    "story": """Write ONE story Short: a TRUE, well-documented story about money or business (a
+founder, a deal, a costly money decision, how a small business grew) that most viewers have not
+heard and that teaches a money lesson ({topic_line}).
 
 Structure:
 1. HOOK (line 1, max 9 words): the most surprising true outcome, with a number, amount or year.
@@ -67,25 +76,43 @@ Structure:
 
 Length: 12-16 lines, 110-140 words in total (50-60 seconds spoken).""",
 
-    "list": """Write ONE list Short: THREE short TRUE examples on one theme about companies,
-products or deals ({topic_line}). Themes that work: "3 companies that lost billions over one
-tiny decision", "3 products everyone laughed at that made billions", "3 deals that looked
-stupid and made a fortune", "3 brands that were saved by an accident".
+    "lesson": """Write ONE lesson Short: a single financial literacy idea that changes how
+viewers handle money ({topic_line}). Ideas that work: compound interest, inflation, the
+emergency fund, how credit card interest grows, why minimum payments keep you in debt, the 50/30/20
+budget, paying yourself first, lifestyle creep, opportunity cost, how a credit score works.
 
 Structure:
-1. HOOK (line 1, max 9 words): the theme with the strongest number, e.g. "These 3 companies
-   lost billions over one email." It is shown as big text on the first frame.
-2. EXAMPLE 1 (3-4 lines), EXAMPLE 2 (3-4 lines), EXAMPLE 3 (3-5 lines, the most shocking one is
-   saved for last). Each example starts with its number badge "#1", "#2", "#3" and gives year,
-   what happened and the cost or gain in money.
-3. LAST LINE: a direct question that invites comments ("Which one would you have missed?").
+1. HOOK (line 1, max 9 words): a surprising number result of the idea, e.g. "$100 a month
+   becomes $150,000 if you start at 25." It is shown as big text on the first frame.
+2. THE IDEA (2-3 lines): what it is, in everyday words.
+3. THE MATH (3-4 lines): one concrete worked example with round numbers (say which rate and
+   how many years you assume; use realistic, clearly labelled assumptions).
+4. THE CATCH or THE MISTAKE (1-2 lines): what most people get wrong.
+5. LAST LINE: one simple first step anyone can take, or a direct question to the viewer.
 
-Length: 12-16 lines, 115-145 words in total (50-60 seconds spoken).""",
+Length: 10-14 lines, 95-125 words in total (40-55 seconds spoken).""",
 
-    "check": """Write ONE check Short: Ollie checks a belief about money, shopping, prices,
-labels, banks, subscriptions or marketing that millions of people hold ({topic_line}).
-Examples of beliefs: "Buying in bulk always saves money", "Expiry dates mean the food is bad",
-"A 0% loan is free", "Turning your phone off saves data plans money". General facts only:
+    "idea": """Write ONE business idea Short: one real small-business model that ordinary people
+actually run ({topic_line}). Examples: vending machines, car detailing, laundromats, pressure
+washing, reselling thrift finds, a food truck, print-on-demand, tutoring, a cleaning service.
+
+Structure:
+1. HOOK (line 1, max 9 words): the most surprising true fact about it, e.g. "This $3,000
+   machine sells snacks while you sleep." It is shown as big text on the first frame.
+2. HOW IT MAKES MONEY (3-4 lines): what customers pay for and the basic math (price minus cost).
+3. WHAT IT COSTS TO START (1-2 lines): a typical range, honestly ("usually $2,000 to $5,000").
+4. THE CATCH (2-3 lines): the part beginners underestimate (location, time, licences,
+   competition, maintenance). This is what makes the channel trustworthy.
+5. LAST LINE: a direct question to the viewer ("Would you try this, or is it too much work?").
+Never promise income; say figures vary a lot by city.
+
+Length: 11-15 lines, 105-135 words in total (45-60 seconds spoken).""",
+
+    "check": """Write ONE check Short: Ollie checks a belief about money, saving, debt, credit,
+banks, salaries, taxes in general or starting a business that millions of people hold
+({topic_line}). Examples of beliefs: "Renting is throwing money away", "A 0% loan is free",
+"You need a lot of money to start a business", "Checking your credit score lowers it",
+"Buying in bulk always saves money". General facts only:
 no personal financial, investment, legal or medical advice.
 
 Structure:
@@ -103,7 +130,8 @@ Length: 9-12 lines, 80-105 words in total (35-45 seconds spoken).""",
 
 LIMITS = {  # format: (min lines, max lines, min words, max words)
     "story": (11, 17, 100, 150),
-    "list": (11, 17, 105, 155),
+    "lesson": (9, 15, 85, 135),
+    "idea": (10, 16, 95, 145),
     "check": (8, 13, 70, 115),
 }
 
@@ -136,8 +164,8 @@ Return ONLY the improved JSON."""
 
 
 def next_format(history: list[dict]) -> str:
-    """Rotate story -> list -> check, so the same structure never runs twice in a row.
-    FORMAT_V2=story|list|check forces one."""
+    """Rotate lesson -> idea -> story -> check, so the same structure never runs twice in a row.
+    FORMAT_V2=lesson|idea|story|check forces one."""
     forced = os.getenv("FORMAT_V2", "").strip().lower()
     if forced in FORMATS:
         return forced
