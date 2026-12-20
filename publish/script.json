@@ -1,0 +1,128 @@
+{
+  "topic": "The $100 Raise Race",
+  "title": "Same $100 Raise: Only One Got Rich #Shorts",
+  "description": "Three coworkers put the same monthly raise to work in completely different ways over thirty years. Here is where their money ended up. #shorts #money #investing #wealth #finances",
+  "tags": [
+    "shorts",
+    "money",
+    "investing",
+    "wealth",
+    "finances",
+    "compoundinterest"
+  ],
+  "scenes": [
+    {
+      "speaker": "narrator",
+      "voice": "bm_george",
+      "text": "Three coworkers got the same $100 raise. Only one got rich.",
+      "image": "Three diverse office colleagues standing side by side in a modern hallway, smiling cheerfully together.",
+      "query": "Three diverse office"
+    },
+    {
+      "speaker": "narrator",
+      "voice": "bm_george",
+      "text": "The Leaser, a tall man in a purple hoodie, upgraded his car.",
+      "image": "A tall man in a purple hoodie sitting proudly behind the steering wheel of a sleek car.",
+      "query": "A tall man",
+      "badge": "LEASER"
+    },
+    {
+      "speaker": "narrator",
+      "voice": "bm_george",
+      "text": "The Stasher, a short woman in a yellow raincoat, hid cash.",
+      "image": "A short woman in a yellow raincoat tucking paper currency inside a heavy wooden chest.",
+      "query": "A short woman",
+      "badge": "STASHER"
+    },
+    {
+      "speaker": "narrator",
+      "voice": "bm_george",
+      "text": "The Builder, a bald man in a navy sweater, invested it.",
+      "image": "A bald man in a navy sweater standing outdoors calmly under a large oak tree.",
+      "query": "A bald man",
+      "badge": "BUILDER"
+    },
+    {
+      "speaker": "narrator",
+      "voice": "bm_george",
+      "text": "YEAR 10: The Leaser drives his third leased luxury sedan.",
+      "image": "A tall man in a purple hoodie driving an expensive automobile along a quiet suburban road.",
+      "query": "A tall man",
+      "badge": "YEAR 10: $0"
+    },
+    {
+      "speaker": "narrator",
+      "voice": "bm_george",
+      "text": "The Stasher counts $12,000 cash inside an old metal box.",
+      "image": "A short woman in a yellow raincoat opening a weathered tin box filled with neat stacks.",
+      "query": "A short woman",
+      "badge": "YEAR 10: $12,000"
+    },
+    {
+      "speaker": "narrator",
+      "voice": "bm_george",
+      "text": "The Builder has roughly $17,000 in a broad index fund.",
+      "image": "A bald man in a navy sweater tending a neat vegetable garden in warm afternoon sunlight.",
+      "query": "A bald man",
+      "badge": "YEAR 10: $17,300"
+    },
+    {
+      "speaker": "narrator",
+      "voice": "bm_george",
+      "text": "YEAR 20: A market crash cuts stock prices by one third.",
+      "image": "Dark stormy clouds rolling across a city skyline while rain lashes against tall glass buildings.",
+      "query": "Dark stormy clouds",
+      "badge": "CRASH: -33%"
+    },
+    {
+      "speaker": "narrator",
+      "voice": "bm_george",
+      "text": "Stocks are on discount, the Builder says, buying more.",
+      "image": "A bald man in a navy sweater smiling calmly under an umbrella on a rainy sidewalk.",
+      "query": "A bald man",
+      "badge": "BUYING MORE"
+    },
+    {
+      "speaker": "narrator",
+      "voice": "bm_george",
+      "text": "YEAR 30: Each person directed $36,000 over three decades.",
+      "image": "Three stacks of golden coins resting on a rustic wooden table under warm morning light.",
+      "query": "Three stacks of",
+      "badge": "TOTAL: $36,000"
+    },
+    {
+      "speaker": "narrator",
+      "voice": "bm_george",
+      "text": "The Leaser holds zero dollars and three old car keys.",
+      "image": "A tall man in a purple hoodie holding rusted metal keys beside an empty garage space.",
+      "query": "A tall man",
+      "badge": "FINAL: $0"
+    },
+    {
+      "speaker": "narrator",
+      "voice": "bm_george",
+      "text": "The Stasher has $36,000, but inflation ate half its power.",
+      "image": "A short woman in a yellow raincoat looking down thoughtfully at a dusty wooden lockbox.",
+      "query": "A short woman",
+      "badge": "CASH: $36,000"
+    },
+    {
+      "speaker": "narrator",
+      "voice": "bm_george",
+      "text": "At a historical 7% return, the Builder has roughly $122,000.",
+      "image": "A bald man in a navy sweater relaxing in a wooden rocking chair on a porch.",
+      "query": "A bald man",
+      "badge": "INDEX: $122,000"
+    },
+    {
+      "speaker": "narrator",
+      "voice": "bm_george",
+      "text": "Which of these three coworkers are you today?",
+      "image": "A split path through a green forest leading toward sunrise in three distinct directions.",
+      "query": "A split path",
+      "badge": "WHICH ONE?"
+    }
+  ],
+  "format": "narrated",
+  "kind": "race"
+}
