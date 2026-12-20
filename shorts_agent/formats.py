@@ -163,6 +163,40 @@ Script:
 Return ONLY the improved JSON."""
 
 
+FACT_CHECK = """You are a strict fact-checker for a finance and business YouTube channel called
+"Ollie Checks". Check every line of this script. For each claim (a number, a date, a name, a law,
+a rule, a "must", a "always", a cause) ask: is this well documented and true in general?
+- A claim that something is required by law, banned, or fined: keep it only if you are sure
+  the law exists; otherwise rewrite it as a recommendation or practice ("most owners restripe
+  every few years").
+- A precise figure you cannot back: turn it into an honest range or "about", or remove it.
+- A popular legend or unsourced quote: add "reportedly" or remove it.
+- Never add new facts. Keep the line count, the hook's meaning, the JSON shape, the image and
+  badge fields (fix a badge if its line changed), and the length limits: {limits}.
+
+Script:
+{script}
+
+Return ONLY the corrected JSON."""
+
+
+def _fact_check(client, models, s: dict, fmt: str, limits: str) -> dict:
+    """A separate fact-check pass: wrong 'musts', invented laws and exact figures are the
+    mistakes the previews showed. Keeps the draft if the checked version breaks the rules."""
+    try:
+        raw = _chat(client, models, [{"role": "system", "content": SYSTEM},
+                                     {"role": "user", "content": FACT_CHECK.format(
+                                         limits=limits, script=json.dumps(s, ensure_ascii=False))}])
+        checked = _extract_json(re.sub(r"<think>.*?</think>", "", raw, flags=re.DOTALL))
+        if not _problems(checked, fmt):
+            print("   fact-check pass: ok")
+            return checked
+        print("   fact-check pass changed the length too much: kept the edited draft")
+    except Exception as e:
+        print(f"   fact-check pass skipped: {type(e).__name__}")
+    return s
+
+
 def next_format(history: list[dict]) -> str:
     """Rotate lesson -> idea -> story -> check, so the same structure never runs twice in a row.
     FORMAT_V2=lesson|idea|story|check forces one."""
@@ -284,12 +318,12 @@ def write(cfg: Config, fmt: str, past_topics: list[str], forced_topic: str | Non
                     print("   editor pass: ok")
             except Exception as e:
                 print(f"   editor pass skipped: {type(e).__name__}")
-            return _to_script(s, fmt)
+            return _to_script(_fact_check(client, models, s, fmt, limits), fmt)
         print(f"  ↻ {fmt} revision {attempt + 1}: {' '.join(issues)}")
         messages += [{"role": "assistant", "content": raw},
                      {"role": "user", "content": "Fix these problems and return the full JSON "
                                                  "again: " + " ".join(issues)}]
     if best is not None:
         print(f"  ✓ using the best {fmt} script so far despite: {' '.join(best[1])}")
-        return _to_script(best[0], fmt)
+        return _to_script(_fact_check(client, models, best[0], fmt, limits), fmt)
     raise RuntimeError(f"Could not get a valid {fmt} script after 5 attempts")
