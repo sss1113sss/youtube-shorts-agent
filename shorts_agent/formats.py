@@ -201,6 +201,9 @@ a rule, a "must", a "always", a cause) ask: is this well documented and true in 
   every few years").
 - A precise figure you cannot back: turn it into an honest range or "about", or remove it.
 - A popular legend or unsourced quote: add "reportedly" or remove it.
+- A worked example with its assumption stated ("at about 7% a year, $1,000 becomes about
+  $3,870 in 20 years") is NOT a claim to remove: check the arithmetic, fix it if wrong, and keep
+  the numbers and their badges. Numbers on screen are what makes these videos work.
 - Never add new facts. Keep the line count, the hook's meaning, the JSON shape, the image and
   badge fields (fix a badge if its line changed), and the length limits: {limits}.
 
@@ -260,6 +263,13 @@ def _problems(s: dict, fmt: str) -> list[str]:
     title = str(s.get("title") or "")
     if not title or len(title) > 70:
         issues.append("Title must be present and at most 55 characters.")
+    if fmt == "race":
+        money_badges = sum(1 for l in lines if re.search(r"\d", str(l.get("badge") or "")))
+        if money_badges < 4:
+            issues.append("Show the race in numbers: at least 4 badges with digits "
+                          '("YEAR 20: $3,870", "365 x $10 = $3,650").')
+        if lines and "?" not in str(lines[-1].get("text", "")):
+            issues.append('End with a question to the viewer ("Which one are you?").')
     last = str(lines[-1].get("text", "")).lower() if lines else ""
     if re.search(r"\b(subscribe|follow for|like and)\b", last):
         issues.append("Remove the sign-off from the last line.")
