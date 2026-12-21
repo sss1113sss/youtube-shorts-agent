@@ -75,6 +75,26 @@ python main.py --count 3                # три Shorts подряд
 3. Готово. `.github/workflows/daily-short.yml` выпускает 3 Short в день в 04:17, 08:17 и 21:17
    по Ташкенту: это вечер на восточном побережье США, вечер на западном и обед на восточном. Ручной запуск: вкладка **Actions → Run workflow**.
 
+### Внешний таймер (Outside timer): выпуск без лимита Claude
+
+Расписание GitHub часто опаздывает на 1–6 часов. Поэтому раз в час workflow будит внешний
+бесплатный таймер, и ему не нужен лимит Claude. Каждый такой запуск проходит через ту же проверку
+(`shorts_agent/slots.py`) и делает ролик, только если он положен по плану, так что лишние запуски безвредны.
+
+1. **Токен GitHub** (Settings → Developer settings → Fine-grained tokens → Generate new token):
+   доступ только к репозиторию `youtube-shorts-agent`, разрешение **Actions: Read and write**,
+   больше ничего. Срок до года: перед окончанием срока нужно выпустить новый и заменить его в таймере.
+2. **Задание в cron-job.org** (Create cronjob):
+   - URL: `https://api.github.com/repos/sss1113sss/youtube-shorts-agent/actions/workflows/daily-short.yml/dispatches`
+   - Расписание: каждый час в 17 минут, часовой пояс Asia/Tashkent.
+   - Advanced → Request method **POST**, заголовки:
+     `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`,
+     `Authorization: Bearer <токен из шага 1>`.
+   - Request body: `{"ref":"main","inputs":{"mode":"slot"}}`
+   - Успешный ответ GitHub: **204**. Включите письмо о сбоях задания.
+3. Проверка: Actions → «YouTube Shorts 3 times a day» → запуск с событием *workflow_dispatch*,
+   в задании *gate* строка `Due now: ...`.
+
 ## Gemini и подписка Google AI Pro
 
 Подписка Google AI Pro **не делает API-запросы бесплатными сама по себе**: API оплачивается отдельно,
