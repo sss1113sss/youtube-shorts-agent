@@ -342,5 +342,14 @@
     "video_id": "-Rh11LGrNV8",
     "kind": "check",
     "rubric": "check"
+  },
+  {
+    "topic": "Three friends with $1,000 choosing cash, retail goods, and index funds",
+    "title": "Three friends got $1,000. One got poorer. #Shorts",
+    "created": "2026-12-22T16:47:46.122076+00:00",
+    "file": "/home/runner/work/youtube-shorts-agent/youtube-shorts-agent/output/20261222-163825-three-friends-with-1-000-choosing-cash-retail-good/final.mp4",
+    "video_id": "Jpzlq82Lfh8",
+    "kind": "race",
+    "rubric": "race"
   }
 ]
