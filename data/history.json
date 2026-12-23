@@ -378,5 +378,14 @@
     "video_id": "4P3f4G1Wqvk",
     "kind": "story",
     "rubric": "story"
+  },
+  {
+    "topic": "Checking your credit score lowers it",
+    "title": "Does checking your credit score lower it? #Shorts",
+    "created": "2026-12-23T23:31:18.090656+00:00",
+    "file": "/home/runner/work/youtube-shorts-agent/youtube-shorts-agent/output/20261223-232535-checking-your-credit-score-lowers-it/final.mp4",
+    "video_id": "GtpHlzUo6uw",
+    "kind": "check",
+    "rubric": "check"
   }
 ]
