@@ -60,7 +60,17 @@ COMMON_RULES = """Rules for every line:
   shirt and blue cap"), so viewers can follow them.
 - Title: max 55 characters, a concrete number or stake plus curiosity, true, not a lie, no emojis
   in the middle of words. It must make sense alone in the Shorts feed.
-- Description: 1-2 sentences + 3-5 hashtags (#shorts #money #business ...).
+- Description: 1-2 sentences + 3-5 hashtags (#shorts #money #business ...) (see the description rule below).
+- OLLIE'S OWN TAKE: exactly ONE line in the video is Ollie's personal opinion or a dry, self-ironic
+  joke from his years in business ("I tried that in 1989. My accountant still sends me a card."),
+  a line a generic AI script would never write. Different every video, never a fixed catchphrase,
+  never a sign-off, and never a new fact or number: facts stay documented, the take is clearly his view.
+  YouTube pays for channels with a person's own voice behind them, not for templated scripts.
+- Line 1 and its "image" show something already happening (money burning, a door slamming, a price
+  tag flipping), never a person just standing or introducing the topic.
+- Description: its first sentence repeats the title's promise in plain words people type into search
+  ("How a $5 coffee habit costs $50,000 over 20 years"), so title, first frame and description say
+  the same thing.
 - No sign-off, no "follow for more", no "like and subscribe": viewers swipe away at a sign-off.
   The last line may be a question ("Which one are you?") and, at most, a share nudge ("Send this
   to someone who keeps cash in a jar.")."""
