@@ -387,5 +387,14 @@
     "video_id": "GtpHlzUo6uw",
     "kind": "check",
     "rubric": "check"
+  },
+  {
+    "topic": "Three friends each invest $1,000 in different ways: cash, gold, and a broad index fund",
+    "title": "Three friends got $1,000. The one who saved it got poorer. #Shorts",
+    "created": "2026-12-24T03:33:14.775395+00:00",
+    "file": "/home/runner/work/youtube-shorts-agent/youtube-shorts-agent/output/20261224-032516-three-friends-each-invest-1-000-in-different-ways-/final.mp4",
+    "video_id": "ck1jbeVn7_Y",
+    "kind": "race",
+    "rubric": "race"
   }
 ]
