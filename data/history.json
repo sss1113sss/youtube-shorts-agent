@@ -432,5 +432,14 @@
     "video_id": "aP4xo11L5_E",
     "kind": "check",
     "rubric": "check"
+  },
+  {
+    "topic": "Three people start with $1,000 and choose cash under a mattress, a car lease, or a broad index fund.",
+    "title": "Three friends got $1,000. One lost 30% without spending a dime. #Shorts",
+    "created": "2026-12-25T23:30:07.183967+00:00",
+    "file": "/home/runner/work/youtube-shorts-agent/youtube-shorts-agent/output/20261225-232733-three-people-start-with-1-000-and-choose-cash-unde/final.mp4",
+    "video_id": "gyIl_erGr9U",
+    "kind": "race",
+    "rubric": "race"
   }
 ]
