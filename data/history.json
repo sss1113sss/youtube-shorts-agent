@@ -477,5 +477,15 @@
     "video_id": "StIskaJ7hss",
     "kind": "check",
     "rubric": "check"
+  },
+  {
+    "topic": "Rent vs Buy Tools",
+    "title": "Why Buying Every Tool Keeps Contractors Broke #Shorts",
+    "created": "2026-12-27T23:43:33.798282+00:00",
+    "file": "/home/runner/work/youtube-shorts-agent/youtube-shorts-agent/output/20261227-233216-rent-vs-buy-tools/final.mp4",
+    "video_id": "xsj9p313468",
+    "kind": "race",
+    "hook": "Same $5,000 budget, the buyer lost.",
+    "rubric": "race"
   }
 ]
