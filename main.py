@@ -181,7 +181,9 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
 
     record = {"topic": script["topic"], "title": script["title"],
               "created": datetime.now(timezone.utc).isoformat(), "file": str(final),
-              "video_id": None, "kind": script.get("kind", "myth"), **(extra or {})}
+              "video_id": None, "kind": script.get("kind", "myth"),
+              "hook": script["scenes"][0]["text"] if script.get("scenes") else "",
+              **(extra or {})}
 
     # 5. Upload
     if upload:
@@ -262,7 +264,9 @@ def regular_script(cfg: Config, history: list[dict], topic: str | None, kind: st
         fmt = kind if kind in formats.FORMATS else formats.next_format(history)
         examples = [] if topic else viral_examples("stories" if fmt == "story" else "money")
         print(f"✍  Writing a {fmt} Short with AI… (format v2, one narrator)")
-        script = formats.write(cfg, fmt, [h["topic"] for h in history], topic, examples=examples)
+        script = formats.write(cfg, fmt, [h["topic"] for h in history], topic, examples=examples,
+                               past_titles=[h.get("title", "") for h in history],
+                               past_hooks=[h.get("hook", "") for h in history])
         return script, "cartoon", "27", {"rubric": fmt}
     if os.getenv("VIDEO_FORMAT", "dialogue") == "film":
         from shorts_agent.film import write_film

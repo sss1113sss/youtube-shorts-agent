@@ -17,6 +17,15 @@ Formats (they take turns):
   idea    one real small-business idea: how it makes money, rough costs, the catch (45-60 s)
   story   one true money/business story with a twist and a lesson (50-60 s)
   check   Ollie checks a money belief: claim, verdict, why, what to do (35-45 s)
+
+Fresh hooks (2026-12-27 diagnosis): from Dec 20 to Dec 27 the channel got about 2-10 views a day
+and most new Shorts stayed at 0 views. The model copied the examples in these prompts almost
+word for word: "Three friends got $1,000..." 4 times in 5 days, pressure washing, bulk buying and
+"a raise makes you poorer" twice each, the check examples (renting, credit score, bulk buying)
+one after another. Near-identical videos are what YouTube treats as templated, repetitive
+content and stops showing. So: the examples below describe a PATTERN, never a sentence to reuse;
+the hook must be a statement with a number (questions like "Does X...?" got 0 views); and
+too_similar() rejects a title or hook that overlaps an earlier video.
 """
 import json
 import os
@@ -66,6 +75,15 @@ COMMON_RULES = """Rules for every line:
   a line a generic AI script would never write. Different every video, never a fixed catchphrase,
   never a sign-off, and never a new fact or number: facts stay documented, the take is clearly his view.
   YouTube pays for channels with a person's own voice behind them, not for templated scripts.
+- THE HOOK (line 1) decides whether viewers swipe: in the Shorts feed half of them are gone
+  before second 3. Make it a STATEMENT, never a question ("Does...?", "Is...?", "Can...?",
+  "Why...?" hooks got 0 views on this channel), never "You think..." / "Did you know" / "Most
+  people", never a definition. It carries a concrete number or amount in its first 6 words and
+  a stake the viewer feels (they lose money, someone got rich, a rule everybody follows is
+  wrong). Line 2 raises the stakes or opens the loop at once ("And the bank counts on it."),
+  never background or a definition: context comes after line 3.
+- The title is a statement too, never a yes/no question, and promises the same thing as the hook
+  in other words (the hook is not a copy of the title).
 - Line 1 and its "image" show something already happening (money burning, a door slamming, a price
   tag flipping), never a person just standing or introducing the topic.
 - Description: its first sentence repeats the title's promise in plain words people type into search
@@ -79,13 +97,18 @@ PROMPTS = {
     "race": """Write ONE race Short: two or three people start with the SAME money (the same
 $1,000, the same salary, the same $2,000 to start a business) and make different, everyday
 choices; we jump through time and watch what happens to each ({topic_line}). This is the
-structure of the money Shorts that broke out in December 2026 ("Same jail, same salary, only one
-escaped", "Same $2,000, 4 sons, one made 174x more", "Three friends got $1,000 each, and the one
-who never spent it got poorer").
+structure of money Shorts that broke out in December 2026 (same start, different choices, a
+surprising winner). This channel ALREADY made "three friends got $1,000, the saver got poorer"
+several times: never use three friends, never start with $1,000, and never make the saver /
+inflation the twist again. Pick a different cast (two sisters, a couple, coworkers on the same
+salary, a landlord vs a tenant, two food truck owners), a different starting amount or salary,
+and a different money idea (debt interest, fees, renting tools vs buying, side income,
+lifestyle creep, buying used vs new, a business reinvesting profits).
 
 Structure:
-1. HOOK (line 1, max 12 words): the surprising outcome as a contradiction, e.g. "Three friends
-   got $1,000 each. The one who saved it got poorer." Shown as big text on the first frame.
+1. HOOK (line 1, max 12 words): the surprising outcome as a contradiction with the amount
+   (pattern: "same start, the 'smart' choice lost"; write your own words, never an earlier
+   video's). Shown as big text on the first frame.
 2. THE CHOICES (1 line per person): who does what, each with a role name and a fixed look.
 3. THE RACE (5-8 lines): jump through time with a time badge ("YEAR 1", "YEAR 5", "YEAR 20" or
    "MONTH 3") and the money badge for each person. One setback or surprise in the middle (a
@@ -105,7 +128,7 @@ heard and that teaches a money lesson ({topic_line}).
 Structure:
 1. HOOK (line 1, max 9 words): the most surprising true outcome, with a number, amount or year.
    It is shown as big text on the first frame, so it must make sense alone.
-   Example style: "They turned down Google for $750,000."
+   Pattern (write your own words): "[who] [did what] for [amount]", the outcome first.
 2. CONTEXT (2-3 lines): who, when, what they wanted. Concrete year and place.
 3. TENSION (3-5 lines): the decision, the deal or the mistake, step by step, with numbers.
    Around the middle, one line that opens a loop ("But the real problem was the contract.").
@@ -116,9 +139,10 @@ Structure:
 Length: 12-16 lines, 110-140 words in total (50-60 seconds spoken).""",
 
     "lesson": """Write ONE lesson Short: a single financial literacy idea that changes how
-viewers handle money ({topic_line}). Ideas that work: compound interest, inflation, the
-emergency fund, how credit card interest grows, why minimum payments keep you in debt, the 50/30/20
-budget, paying yourself first, lifestyle creep, opportunity cost, how a credit score works.
+viewers handle money ({topic_line}). Pick an idea the channel has not covered (see the list of previous
+videos below); ideas are everywhere in everyday money: card interest and minimum payments, BNPL,
+subscriptions, car loans, the emergency fund, the 50/30/20 budget, paying yourself first,
+lifestyle creep, fees, taxes on a raise, insurance deductibles, tipping, warranties.
 
 Structure:
 1. HOOK (line 1, max 9 words): a surprising number result of the idea, e.g. "$100 a month
@@ -132,12 +156,15 @@ Structure:
 Length: 10-14 lines, 95-125 words in total (40-55 seconds spoken).""",
 
     "idea": """Write ONE business idea Short: one real small-business model that ordinary people
-actually run ({topic_line}). Examples: vending machines, car detailing, laundromats, pressure
-washing, reselling thrift finds, a food truck, print-on-demand, tutoring, a cleaning service.
+actually run ({topic_line}). Vending machines, car detailing and pressure washing were already
+made: choose something else (a laundromat, reselling thrift finds, a food truck, mobile
+notary, junk removal, window cleaning, bounce-house rental, a cleaning service, lawn care,
+tutoring, a coffee cart, holiday-light installation, storage units, a car wash...).
 
 Structure:
-1. HOOK (line 1, max 9 words): the most surprising true fact about it, e.g. "This $3,000
-   machine sells snacks while you sleep." It is shown as big text on the first frame.
+1. HOOK (line 1, max 9 words): the most surprising true fact about it, with a number
+   (pattern: "[thing] earns [amount] while you [do nothing]"; your own words). It is shown as
+   big text on the first frame.
 2. HOW IT MAKES MONEY (3-4 lines): what customers pay for and the basic math (price minus cost).
 3. WHAT IT COSTS TO START (1-2 lines): a typical range, honestly ("usually $2,000 to $5,000").
 4. THE CATCH (2-3 lines): the part beginners underestimate (location, time, licences,
@@ -149,20 +176,23 @@ Length: 11-15 lines, 105-135 words in total (45-60 seconds spoken).""",
 
     "check": """Write ONE check Short: Ollie checks a belief about money, saving, debt, credit,
 banks, salaries, taxes in general or starting a business that millions of people hold
-({topic_line}). Examples of beliefs: "Renting is throwing money away", "A 0% loan is free",
-"You need a lot of money to start a business", "Checking your credit score lowers it",
-"Buying in bulk always saves money". General facts only:
+({topic_line}). Renting vs buying, checking your credit score and buying in bulk were already
+made: pick another belief (a 0% loan is free, a tax refund is a bonus, debit is safer than
+credit online, you need a lot of money to start a business, a bigger raise always means more
+take-home pay, extended warranties are worth it...). General facts only:
 no personal financial, investment, legal or medical advice.
 
 Structure:
-1. HOOK (line 1, max 9 words): the belief as viewers say it, e.g. "You think buying in bulk
-   saves you money." It is shown as big text on the first frame.
-2. VERDICT (line 2): "Ollie checked it: mostly false." (or true / half true) with badge
-   "FALSE", "TRUE" or "HALF TRUE".
-3. WHY (4-6 lines): where the belief comes from and how it really works, with one concrete
+1. HOOK (line 1, max 9 words): the surprising TRUTH as a statement with a number, not the
+   belief and not a question (pattern: "That 0% loan can cost you $600."). It is shown as big
+   text on the first frame.
+2. STAKES (line 2): who loses money and why they never notice. No verdict yet.
+3. VERDICT (line 3): the belief in one line and Ollie's verdict, with badge "FALSE", "TRUE"
+   or "HALF TRUE".
+4. WHY (3-5 lines): where the belief comes from and how it really works, with one concrete
    number or example.
-4. WHAT TO DO (1-2 lines): a simple, safe, widely accepted tip.
-5. LAST LINE: a direct question to the viewer about their own habit.
+5. WHAT TO DO (1-2 lines): a simple, safe, widely accepted tip.
+6. LAST LINE: a direct question to the viewer about their own habit.
 
 Length: 9-12 lines, 80-105 words in total (35-45 seconds spoken).""",
 }
@@ -179,7 +209,9 @@ PROMPT = """{body}
 
 {rules}
 {examples_block}
-Do NOT repeat or closely overlap any of these previous topics:
+Do NOT repeat or closely overlap any of these previous videos (topic and title). A new
+video must differ in its money idea AND its hook: a new cast, setup or amount on the same idea
+counts as a repeat.
 {history}
 
 Also never use these overused stories (other channels made them viral already): the red
@@ -223,7 +255,7 @@ Script:
 Return ONLY the corrected JSON."""
 
 
-def _fact_check(client, models, s: dict, fmt: str, limits: str) -> dict:
+def _fact_check(client, models, s: dict, fmt: str, limits: str, past=None) -> dict:
     """A separate fact-check pass: wrong 'musts', invented laws and exact figures are the
     mistakes the previews showed. Keeps the draft if the checked version breaks the rules."""
     try:
@@ -231,7 +263,7 @@ def _fact_check(client, models, s: dict, fmt: str, limits: str) -> dict:
                                      {"role": "user", "content": FACT_CHECK.format(
                                          limits=limits, script=json.dumps(s, ensure_ascii=False))}])
         checked = _extract_json(re.sub(r"<think>.*?</think>", "", raw, flags=re.DOTALL))
-        if not _problems(checked, fmt):
+        if not _problems(checked, fmt, past):
             print("   fact-check pass: ok")
             return checked
         print("   fact-check pass changed the length too much: kept the edited draft")
@@ -252,7 +284,44 @@ def next_format(history: list[dict]) -> str:
     return FORMATS[0]
 
 
-def _problems(s: dict, fmt: str) -> list[str]:
+_STOP = set("a an the of to in on for and or is are was were be been your you my his her their "
+             "it its this that with at by from as how why what who one only just shorts".split())
+
+
+def _tokens(text: str) -> list[str]:
+    text = re.sub(r"#\w+", " ", str(text).lower())
+    return [w for w in re.findall(r"[a-z0-9$%][a-z0-9$%,.']*", text)
+            if w.strip(".,'") not in _STOP]
+
+
+def too_similar(text: str, past: list[str]) -> str | None:
+    """The earlier title/hook that `text` nearly repeats, or None. Near-identical videos
+    ("Three friends got $1,000..." 4 times in 5 days) are what YouTube stops showing."""
+    a = [w.strip(".,'") for w in _tokens(text)]
+    if len(a) < 3:
+        return None
+    a_set, a_tri = set(a), {tuple(a[i:i + 3]) for i in range(len(a) - 2)}
+    for old in past:
+        b = [w.strip(".,'") for w in _tokens(old or "")]
+        if len(b) < 3:
+            continue
+        b_set = set(b)
+        if len(a_set & b_set) / len(a_set | b_set) >= 0.5:
+            return old
+        if a_tri & {tuple(b[i:i + 3]) for i in range(len(b) - 2)}:
+            return old
+    return None
+
+
+_QUESTION_START = re.compile(r"^(does|do|did|is|are|can|could|should|would|will|why|what|how|"
+                             r"you think|did you know|most people|have you)\b", re.I)
+HOOK_STYLE = ("The hook (line 1) must be a statement with a number in it, not a question and "
+              "not \"You think...\": state the surprising result.")
+TITLE_STYLE = "The title must be a statement with a number or stake, not a yes/no question."
+REPEAT = "Too close to an earlier video"
+
+
+def _problems(s: dict, fmt: str, past: list[str] | None = None) -> list[str]:
     lo_l, hi_l, lo_w, hi_w = LIMITS[fmt]
     issues = []
     lines = s.get("lines") or []
@@ -266,6 +335,10 @@ def _problems(s: dict, fmt: str) -> list[str]:
     hook_max = 13 if fmt == "race" else 10
     if lines and len(str(lines[0].get("text", "")).split()) > hook_max:
         issues.append(HOOK_ISSUE)
+    hook = str(lines[0].get("text", "")).strip() if lines else ""
+    if hook and (hook.endswith("?") or _QUESTION_START.match(hook)
+                 or not re.search(r"\d", hook)):
+        issues.append(HOOK_STYLE)
     if any(len(str(l.get("text", "")).split()) > 18 for l in lines):
         issues.append("Every line must be at most 14 words.")
     if any(len(str(l.get("badge") or "")) > 24 for l in lines):
@@ -273,6 +346,15 @@ def _problems(s: dict, fmt: str) -> list[str]:
     title = str(s.get("title") or "")
     if not title or len(title) > 70:
         issues.append("Title must be present and at most 55 characters.")
+    if title.rstrip().endswith("?"):
+        issues.append(TITLE_STYLE)
+    if past:
+        for text in (title, hook):
+            old = too_similar(text, past)
+            if old:
+                issues.append(f'{REPEAT} ("{old}"). Choose a different money idea, cast and '
+                              "hook, not a new version of that video.")
+                break
     if fmt == "race":
         money_badges = sum(1 for l in lines if re.search(r"\d", str(l.get("badge") or "")))
         if money_badges < 4:
@@ -294,7 +376,8 @@ def _soft_ok(s: dict, fmt: str, issues: list[str]) -> bool:
     lo_l, hi_l, lo_w, hi_w = LIMITS[fmt]
     words = sum(len(str(l.get("text", "")).split()) for l in s.get("lines") or [])
     for issue in issues:
-        if issue == HOOK_ISSUE or issue.startswith(("Show the race", "End with a question")):
+        if issue in (HOOK_ISSUE, HOOK_STYLE, TITLE_STYLE) or issue.startswith(
+                ("Show the race", "End with a question")):
             continue
         if issue.startswith("Use ") and "words" in issue and lo_w - 20 <= words <= hi_w + 25:
             continue
@@ -328,10 +411,18 @@ def _to_script(s: dict, fmt: str) -> dict:
 
 
 def write(cfg: Config, fmt: str, past_topics: list[str], forced_topic: str | None = None,
-          examples: list[str] | None = None) -> dict:
+          examples: list[str] | None = None, past_titles: list[str] | None = None,
+          past_hooks: list[str] | None = None) -> dict:
     client, model = _client(cfg)
     models = [model] + [m for m in FALLBACK_MODELS.get(cfg.llm_provider, []) if m != model]
-    history = "\n".join(f"- {t}" for t in past_topics[-120:]) or "- (none yet)"
+    titles = [re.sub(r"\s*#shorts\s*$", "", t or "", flags=re.I) for t in (past_titles or [])]
+    titles += [""] * (len(past_topics) - len(titles))
+    history = "\n".join(f"- {t}" + (f' / "{ti}"' if ti else "")
+                        for t, ti in list(zip(past_topics, titles))[-120:]) or "- (none yet)"
+    # titles and hooks of the last ~6 weeks must not be repeated (topics are in the prompt)
+    past = [t for t in titles[-90:] if t] + [h for h in (past_hooks or [])[-90:] if h]
+    if forced_topic:
+        past = []
     topic_line = (f"the topic is: {forced_topic}" if forced_topic
                   else "choose the topic yourself")
     examples_block = ""
@@ -351,7 +442,7 @@ def write(cfg: Config, fmt: str, past_topics: list[str], forced_topic: str | Non
         raw = re.sub(r"<think>.*?</think>", "", _chat(client, models, messages), flags=re.DOTALL)
         try:
             s = _extract_json(raw)
-            issues = _problems(s, fmt)
+            issues = _problems(s, fmt, past)
         except (ValueError, json.JSONDecodeError) as e:
             s, issues = None, [f"Invalid JSON: {e}"]
         if s is not None and issues and _soft_ok(s, fmt, issues):
@@ -364,17 +455,17 @@ def write(cfg: Config, fmt: str, past_topics: list[str], forced_topic: str | Non
                                                   limits=limits,
                                                   script=json.dumps(s, ensure_ascii=False))}])
                 edited = _extract_json(re.sub(r"<think>.*?</think>", "", raw2, flags=re.DOTALL))
-                if not _problems(edited, fmt):
+                if not _problems(edited, fmt, past):
                     s = edited
                     print("   editor pass: ok")
             except Exception as e:
                 print(f"   editor pass skipped: {type(e).__name__}")
-            return _to_script(_fact_check(client, models, s, fmt, limits), fmt)
+            return _to_script(_fact_check(client, models, s, fmt, limits, past), fmt)
         print(f"  ↻ {fmt} revision {attempt + 1}: {' '.join(issues)}")
         messages += [{"role": "assistant", "content": raw},
                      {"role": "user", "content": "Fix these problems and return the full JSON "
                                                  "again: " + " ".join(issues)}]
     if best is not None:
         print(f"  ✓ using the best {fmt} script so far despite: {' '.join(best[1])}")
-        return _to_script(_fact_check(client, models, best[0], fmt, limits), fmt)
+        return _to_script(_fact_check(client, models, best[0], fmt, limits, past), fmt)
     raise RuntimeError(f"Could not get a valid {fmt} script after 5 attempts")
