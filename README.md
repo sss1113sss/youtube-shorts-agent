@@ -72,8 +72,8 @@ python main.py --count 3                # три Shorts подряд
      (⚙ → *Use your own OAuth credentials*, scope `https://www.googleapis.com/auth/youtube.upload`,
      *Authorize APIs* → *Exchange authorization code for tokens* → скопируйте Refresh token).
      Вместо этих трёх можно задать один секрет `YT_TOKEN_JSON`: содержимое `token.json` после `python main.py --auth`.
-3. Готово. `.github/workflows/daily-short.yml` выпускает 3 Short в день в 04:17, 08:17 и 21:17
-   по Ташкенту: это вечер на восточном побережье США, вечер на западном и обед на восточном. Ручной запуск: вкладка **Actions → Run workflow**.
+3. Готово. `.github/workflows/daily-short.yml` выпускает 2 Short в день в 04:17 и 21:17
+   по Ташкенту: это вечер на восточном побережье США и обед на восточном. Ручной запуск: вкладка **Actions → Run workflow**.
 
 ### Внешний таймер (Outside timer): выпуск без лимита Claude
 
@@ -92,7 +92,7 @@ python main.py --count 3                # три Shorts подряд
      `Authorization: Bearer <токен из шага 1>`.
    - Request body: `{"ref":"main","inputs":{"mode":"slot"}}`
    - Успешный ответ GitHub: **204**. Включите письмо о сбоях задания.
-3. Проверка: Actions → «YouTube Shorts 3 times a day» → запуск с событием *workflow_dispatch*,
+3. Проверка: Actions → «YouTube Shorts 2 times a day» → запуск с событием *workflow_dispatch*,
    в задании *gate* строка `Due now: ...`.
 
 ## Gemini и подписка Google AI Pro

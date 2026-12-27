@@ -77,19 +77,33 @@ Style: Talk,{font},{CAPTION_SIZE},&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,1,
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
+    # The big hook text stays until the narrator has said line 1 (at least HOOK_SECONDS, at most
+    # 4 s), and the small word captions wait until it is gone: the same words twice on the first
+    # frame (yellow title + white captions under it) made the opening look cluttered.
+    hook_end = HOOK_SECONDS
+    if hook and words:
+        n = len(_clean(hook).split())
+        if 0 < n <= len(words):
+            hook_end = min(max(HOOK_SECONDS, float(words[n - 1][1]) + 0.2), 4.0)
     lines = list(_chunks(words))
     events = []
     for li, line in enumerate(lines):
+        if hook and line[-1][1] <= hook_end + 0.05:
+            continue                      # said while the hook text is on screen
         line_end = lines[li + 1][0][0] if li + 1 < len(lines) else line[-1][1] + 0.4
         for wi, word in enumerate(line):
-            start = word[0]
+            start = max(word[0], hook_end) if hook else word[0]
             end = line[wi + 1][0] if wi + 1 < len(line) else line_end
+            if end <= start:
+                continue
             active = ACTIVE if len(word) < 4 else (r"{\c" + word[3] + r"\fscx112\fscy112}")
             text = " ".join(
                 (active if j == wi else NORMAL) + _clean(w[2]) for j, w in enumerate(line))
             style = "Talk" if dialogue else "Main"
             events.append(f"Dialogue: 0,{_ts(start)},{_ts(end)},{style},,0,0,0,,{text}")
     if hook:
-        events.insert(0, f"Dialogue: 1,{_ts(0)},{_ts(HOOK_SECONDS)},Hook,,0,0,0,,"
-                         r"{\fad(0,250)}" + _hook_text(hook))
+        # pops in (scale 130% -> 100% in 0.18 s) so the very first frame already moves
+        events.insert(0, f"Dialogue: 1,{_ts(0)},{_ts(hook_end)},Hook,,0,0,0,,"
+                         r"{\fad(0,200)\fscx130\fscy130\t(0,180,\fscx100\fscy100)}"
+                         + _hook_text(hook))
     return header + "\n".join(events) + "\n"
