@@ -29,10 +29,27 @@ def enabled() -> bool:
     return bool(os.getenv("POLLINATIONS_TOKEN", "").strip()) or flag in ("1", "true", "yes", "on")
 
 
+# Pictures (user, 2026-12-27): FLUX 1.1 Pro, paid from the key's bonus ("Quest") balance, about
+# 0.03 a picture. When it fails for a scene (timeouts and HTTP 422 in the test), the old free
+# "flux" model draws that scene, so a video never gets an unrelated fallback picture.
+AI_ART_MODEL = "black-forest-labs/flux.1.1-pro"
+FALLBACK_MODEL = "flux"
+
+
 def draw(description: str, out: Path, seed: int, w: int = 768, h: int = 1344) -> bool:
     """Draw one picture. Returns True when a real image was saved to `out`."""
+    model = os.getenv("AI_ART_MODEL", "").strip() or AI_ART_MODEL
+    if model != FALLBACK_MODEL and _draw(model, description, out, seed, w, h, tries=2):
+        return True
+    if model != FALLBACK_MODEL:
+        print(f"   {model} failed for this picture: drawing it with {FALLBACK_MODEL}")
+    return _draw(FALLBACK_MODEL, description, out, seed, w, h, tries=3)
+
+
+def _draw(model: str, description: str, out: Path, seed: int, w: int, h: int,
+          tries: int = 3) -> bool:
     prompt = f"{description.strip().rstrip('.')}. {STYLE}"[:900]
-    params = {"width": w, "height": h, "seed": seed, "model": os.getenv("AI_ART_MODEL", "flux"),
+    params = {"width": w, "height": h, "seed": seed, "model": model,
               "nologo": "true", "private": "true", "safe": "true"}
     headers = {}
     token = os.getenv("POLLINATIONS_TOKEN", "").strip()
@@ -40,7 +57,7 @@ def draw(description: str, out: Path, seed: int, w: int = 768, h: int = 1344) ->
         headers["Authorization"] = f"Bearer {token}"
     url = (KEY_URL if token else URL).format(prompt=urllib.parse.quote(prompt, safe=""))
     gap = 3 if token else 17
-    for attempt in range(3):
+    for attempt in range(tries):
         wait = gap - (time.time() - _last_call[0])  # be gentle with the free tier
         if wait > 0:
             time.sleep(wait)
@@ -53,7 +70,7 @@ def draw(description: str, out: Path, seed: int, w: int = 768, h: int = 1344) ->
                 out.write_bytes(r.content)
                 return True
             print(f"  ! AI art HTTP {r.status_code} ({len(r.content)} bytes), try {attempt + 1}")
-            if r.status_code in (400, 401, 403):
+            if r.status_code in (400, 401, 403, 422):
                 return False
         except requests.RequestException as e:
             print(f"  ! AI art error: {type(e).__name__}, try {attempt + 1}")
