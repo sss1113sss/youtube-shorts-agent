@@ -32,7 +32,7 @@ def enabled() -> bool:
 def draw(description: str, out: Path, seed: int, w: int = 768, h: int = 1344) -> bool:
     """Draw one picture. Returns True when a real image was saved to `out`."""
     prompt = f"{description.strip().rstrip('.')}. {STYLE}"[:900]
-    params = {"width": w, "height": h, "seed": seed, "model": os.getenv("AI_ART_MODEL", "flux"),
+    params = {"width": w, "height": h, "seed": seed, "model": os.getenv("AI_ART_MODEL", "black-forest-labs/flux.1.1-pro"),
               "nologo": "true", "private": "true", "safe": "true"}
     headers = {}
     token = os.getenv("POLLINATIONS_TOKEN", "").strip()
