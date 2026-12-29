@@ -22,10 +22,18 @@ def _clean(word: str) -> str:
     return word.replace("\\", "").replace("{", "(").replace("}", ")").upper()
 
 
+LINE_GAP = float(os.getenv("CAPTION_LINE_GAP", "0.25"))
+
+
 def _chunks(words):
     """Group words into short lines, breaking after punctuation."""
     line = []
     for w in words:
+        # Never let one line run across a pause, a new scene or a new speaker: the word
+        # timings of a voice carry no punctuation, so "low. Let us" would stay one line.
+        if line and (w[0] - line[-1][1] > LINE_GAP or w[3:4] != line[-1][3:4]):
+            yield line
+            line = []
         line.append(w)
         if len(line) >= WORDS_PER_LINE or re.search(r"[.!?,;:]$", w[2]):
             yield line
