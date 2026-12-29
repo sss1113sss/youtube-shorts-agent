@@ -113,15 +113,19 @@ def _synthesize(text: str, voice: str, rate: str, workdir: Path, idx: int,
     # auto: the human-sounding Edge neural voices first, then Kokoro, then Piper
     if TTS_ENGINE in ("auto", "edge") and not _edge_broken:
         mp3 = workdir / f"voice_{idx}.mp3"
-        for attempt in range(3):
+        # The Edge service now and then closes a connection before any audio (a check on
+        # 2026-12-29: the same voice failed, then worked a minute later). So more, slower tries
+        # before the whole video falls back to Kokoro.
+        tries = int(os.getenv("EDGE_TRIES", "6"))
+        for attempt in range(tries):
             try:
                 words = asyncio.run(_edge(text, voice, rate, mp3, pitch))
                 if mp3.exists() and mp3.stat().st_size > 0:
                     engines_used.add("edge")
                     return mp3, words
             except Exception as e:  # network / blocking problems
-                print(f"   ! Edge TTS failed ({type(e).__name__}), attempt {attempt + 1}/3")
-                time.sleep(3 * (attempt + 1))
+                print(f"   ! Edge TTS failed ({type(e).__name__}), attempt {attempt + 1}/{tries}")
+                time.sleep(4 * (attempt + 1))
         if TTS_ENGINE == "edge":
             raise RuntimeError("Edge TTS is unavailable")
         print("   → Edge voices unavailable: Kokoro for the rest of this video")

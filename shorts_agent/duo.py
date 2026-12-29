@@ -82,7 +82,8 @@ Rules:
   (close-up / medium / wide / over-the-shoulder), place, who is in the frame, what they do,
   their emotion, light. For the past (part 3), describe the era, place and people of that time
   and the year's look (clothes, cars, shops). Never text, signs with words, logos or brand names
-  in the picture.
+  in the picture, and never charts, graphs, papers, menus or screens with writing (they come
+  out as garbled letters): show people, places and objects instead.
 - Every scene has "cast": which heroes are VISIBLE: [], ["buddy"], ["ollie"] or
   ["buddy", "ollie"]. Present-day scenes show the heroes (often both, reacting to each other);
   past scenes usually show only people of that time ([]).
@@ -104,7 +105,8 @@ Return ONLY JSON:
 
 FACTCHECK = """You are a careful fact-checker for an educational money cartoon. Check every
 factual claim (history, years, places, names, numbers, studies, how a practice works) as of
-December 2026. If a claim is doubtful, legendary or too precise to be sure, rewrite it into a
+December 2026. Keep the vivid origin story (place, year, person) when it is documented:
+correct its details rather than blur them. If a claim is doubtful, legendary or too precise to be sure, rewrite it into a
 statement that is surely true ("in the 1950s" instead of an exact day, "about" for a figure),
 mark a famous but unproven detail with "reportedly", or remove it. Fix the plates and the
 description the same way. Keep the conversation, the jokes, the JSON shape, 24-36 scenes and
@@ -119,7 +121,9 @@ EDITOR = """You are the editor of a cartoon series whose episodes get millions o
 this episode better so viewers watch to the end: the first line grabs in under 3 seconds, every
 line sounds spoken and natural, Buddy is lovable and funny, Ollie is calm and sharp, the
 story part is vivid with a place, a year and a person, something new happens every 5-10
-seconds, the myth answer is fair, the last exchange is funny. Cut filler and lecture tone.
+seconds, the myth answer is fair, the last exchange is funny. Every line must fit its speaker:
+Buddy asks, reacts, jokes and believes; Ollie knows and explains; Buddy never explains the
+trick. The story must make sense from start to end. Cut filler and lecture tone.
 Keep the facts as they are (do not add new ones), 24-36 scenes, 230-310 words, the same JSON
 shape and topic, 1-2 plates. Do not add a sign-off.
 
@@ -127,6 +131,76 @@ Episode:
 {script}
 
 Return ONLY the improved JSON."""
+
+# Topics with a well-documented origin, so the story part is vivid AND true. In the first test
+# (2026-12-29, "the decoy size") the fact check had to blur the origin into "researchers have
+# long tested", and the episode lost its best part. The agent takes the first seed whose topic
+# is not in the history yet; after the list it picks topics itself.
+SEEDS = [
+    ("Credit cards nobody asked for and the minimum payment",
+     "In September 1958 Bank of America mailed about 60,000 unsolicited BankAmericard credit "
+     "cards to people in Fresno, California (the 'Fresno drop'), the start of mass-market "
+     "credit cards. Since the US CARD Act of 2009, statements must show how long it takes to "
+     "pay off the balance with minimum payments only."),
+    ("Why you walk the whole supermarket",
+     "Clarence Saunders opened the first Piggly Wiggly in Memphis, Tennessee in 1916, the first "
+     "widely known self-service grocery: shoppers took a basket and walked a set path past all "
+     "the shelves instead of asking a clerk. Walking past goods leads to unplanned purchases."),
+    ("Loyalty points and the stamps grandma collected",
+     "Sperry & Hutchinson started S&H Green Stamps in 1896: shops gave stamps with purchases, "
+     "people pasted them into books and swapped them for goods. American Airlines launched the "
+     "AAdvantage frequent flyer program in 1981. Points keep you coming back to one seller."),
+    ("Why light bulbs and gadgets stop working",
+     "In 1924 major lamp makers formed the Phoebus cartel, which agreed to limit the life of "
+     "incandescent bulbs to about 1,000 hours and fined members whose bulbs lasted longer. It is "
+     "the classic documented example of planned obsolescence."),
+    ("Free trials that bill you if you forget",
+     "Mail-order record clubs from 1955 on (the Columbia Record Club) offered a stack of records "
+     "for almost nothing, then sent a new record every month and billed you unless you "
+     "returned a card saying no: the 'negative option'. Auto-renewing free trials work the same "
+     "way."),
+    ("Why stores play slow music",
+     "In a 1982 study in the Journal of Marketing, Ronald Milliman found that supermarket "
+     "shoppers moved more slowly with slow-tempo background music and daily sales were about "
+     "38 percent higher than with fast music."),
+    ("The coupon that made a drink famous",
+     "From 1887 Asa Candler's Coca-Cola company handed out coupons for a free glass of "
+     "Coca-Cola; the company says that by 1913 about one in nine Americans had got a free one. "
+     "Coupons make you try something, then pay for it next time."),
+    ("Why there is a price tag at all",
+     "In the 1800s most shops haggled. Quaker merchants were known for one fixed price for "
+     "everyone, and John Wanamaker's Philadelphia store, opened in the 1870s, made price tags "
+     "and money-back guarantees popular."),
+    ("Why malls make you forget what you came for",
+     "Victor Gruen designed Southdale Center in Edina, Minnesota, the first fully enclosed "
+     "shopping mall in the US, opened in 1956. The 'Gruen transfer' is the name for the moment "
+     "a shopper gets distracted by the layout and starts buying on impulse; Gruen himself later "
+     "criticised what malls became."),
+    ("The real story of Black Friday",
+     "In the 1950s and 1960s Philadelphia police called the day after Thanksgiving 'Black "
+     "Friday' because of the crowds and traffic. Retailers later retold it as the day stores "
+     "go 'into the black'. Doorbuster deals are built to get you through the door."),
+    ("The free gift with purchase",
+     "Estee Lauder is credited with popularising the 'gift with purchase' for cosmetics in the "
+     "1940s and 1950s: a free sample makes a shopper buy the full product and come back."),
+    ("Paying for bottled water",
+     "In 1977 Perrier launched a big US advertising campaign with TV ads narrated by Orson "
+     "Welles, and bottled water became a status drink in America. In most of the US tap water "
+     "is safe and costs a tiny fraction of a cent per glass."),
+    ("The home party where you feel you must buy",
+     "In the early 1950s Brownie Wise built Tupperware's home party sales: a friend hosts, guests "
+     "see the products, and buying feels like being polite to the host. Party plans use social "
+     "pressure and the wish to return a favour."),
+    ("The dinner that started the credit card",
+     "Diners Club was founded in 1950 by Frank McNamara and Ralph Schneider in New York, the "
+     "first multi-purpose charge card. The famous story that McNamara forgot his wallet at a "
+     "dinner is widely told but was reportedly a publicity story (good for the myth part)."),
+    ("Why the milk is at the back of the store",
+     "A popular belief says stores put milk at the back so you walk past everything else. "
+     "Grocery experts say the location also comes from logistics: the cold storage and "
+     "delivery doors are at the back. Either way, the walk past other goods leads to extra "
+     "buys."),
+]
 
 TOPICS = """Examples of the KIND of topic (never reuse these exact ones blindly, pick fresh):
 "free" trials that auto-renew, the 99-cent price ending, minimum payments on a credit card,
@@ -222,10 +296,19 @@ def write_duo(cfg: Config, past_topics: list[str], forced_topic: str | None = No
     client, model = _client(cfg)
     models = [model] + [m for m in FALLBACK_MODELS.get(cfg.llm_provider, []) if m != model]
     history = "\n".join(f"- {t}" for t in past_topics[-90:]) or "- (none yet)"
-    topic_line = (f"The topic of this episode is: {forced_topic}" if forced_topic
-                  else "Choose the topic yourself: one everyday money trick or habit that "
-                       "millions of people meet every week and that has a real origin story.\n"
-                       + TOPICS)
+    done = {t.strip().lower() for t in past_topics}
+    seed = None if forced_topic else next((sd for sd in SEEDS if sd[0].lower() not in done), None)
+    if forced_topic:
+        topic_line = f"The topic of this episode is: {forced_topic}"
+    elif seed:
+        topic_line = (f"The topic of this episode is: {seed[0]}\nDocumented facts to build the "
+                      f"story on (use them; add no numbers beyond them unless you are certain): "
+                      f"{seed[1]}")
+        print(f"   topic seed: {seed[0]}")
+    else:
+        topic_line = ("Choose the topic yourself: one everyday money trick or habit that "
+                      "millions of people meet every week and that has a real origin story.\n"
+                      + TOPICS)
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": PROMPT.format(topic_line=topic_line, history=history,
                                                           closing=CLOSING)}]
@@ -234,7 +317,7 @@ def write_duo(cfg: Config, past_topics: list[str], forced_topic: str | None = No
         try:
             s = _extract_json(raw)
             issues = _problems(s)
-            old = None if forced_topic else too_similar(
+            old = None if forced_topic or seed else too_similar(
                 f"{s.get('topic', '')} {s.get('title', '')}", (past_titles or []) + past_topics)
             if old:
                 issues.append(f'Too close to an earlier video ("{old}"): pick another topic.')
@@ -251,6 +334,8 @@ def write_duo(cfg: Config, past_topics: list[str], forced_topic: str | None = No
                         print(f"   {name}: result broke the rules, kept the previous version")
                 except Exception as e:
                     print(f"   {name} skipped: {type(e).__name__}")
+            if seed:
+                s["topic"] = seed[0]          # the next episode then takes the next seed
             return _to_script(s)
         print(f"  ↻ episode revision {attempt + 1}: {' '.join(issues)}")
         messages += [{"role": "assistant", "content": raw},
