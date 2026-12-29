@@ -1,4 +1,4 @@
-name: YouTube Shorts 2 times a day  # 04:17, 21:17 Tashkent (US peak hours), see slots.py
+name: YouTube Shorts 2 times a week  # Wed + Sat 04:17 Tashkent (Tue + Fri 6:17 PM Eastern), see slots.py; paused while data/paused.txt exists
 
 on:
   schedule:

@@ -19,7 +19,16 @@ TZ = timezone(timedelta(hours=5))          # Asia/Tashkent, no daylight saving
 # 17 and 7 hours apart, so each video gets its own test window in the feed.
 # The video goes out about 20-30 minutes after the slot. From March to early November the US is
 # on summer time, so the same slots land one hour later there, still inside the peak.
-REGULAR_TIMES = ["04:17", "21:17"]
+REGULAR_TIMES = ["04:17", "21:17"]   # old daily plan, kept for WEEKLY=0
+
+# 2 quality videos a week (user, 2026-12-29: "пусть будут 2 видео в неделю но качественые"),
+# after the Fon Baron analysis: 51 near-identical Shorts in 3 weeks got almost 0 views, while
+# the channel we compared with posts 2-3 polished ~2-minute episodes a week.
+# Tashkent Wednesday and Saturday 04:17 = Tuesday and Friday 6:17 PM Eastern (US evening peak).
+WEEKLY = os.getenv("WEEKLY", "1").strip() not in ("0", "off", "no")
+WEEK_SLOTS = {2: "04:17", 5: "04:17"}        # weekday (Mon=0) -> Tashkent time
+# While data/paused.txt exists, nothing is published (the new format waits for the owner's yes).
+PAUSE_FILE = Path(__file__).resolve().parent.parent / "data" / "paused.txt"
 STORY_TIMES = ["13:17", "15:17", "17:17"]    # 3 cartoon parts on story days
 STORY_GAP = timedelta(minutes=45)             # minimum gap between two story parts
 DATA = Path(__file__).resolve().parent.parent / "data"
@@ -49,6 +58,8 @@ def is_story_day(day) -> bool:
 
 def decide(history: list[dict], series: dict | None, now: datetime | None = None) -> str:
     """'story', 'normal' or 'none'."""
+    if PAUSE_FILE.exists():
+        return "none"
     now = (now or datetime.now(timezone.utc)).astimezone(TZ)
     today = _day(now)
     published = [r for r in history if r.get("video_id") and r.get("created")
@@ -62,6 +73,11 @@ def decide(history: list[dict], series: dict | None, now: datetime | None = None
             return "story"
 
     regular = [r for r in published if not r.get("series")]
+    if WEEKLY:
+        slot = WEEK_SLOTS.get(today.weekday())
+        if slot and not regular and now.strftime("%H:%M") >= slot:
+            return "normal"
+        return "none"
     if len(regular) < min(len(REGULAR_TIMES), _due(REGULAR_TIMES, now)):
         return "normal"
     return "none"
