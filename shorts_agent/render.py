@@ -1,4 +1,5 @@
 """Step 4 — montage: scene clips + narration + music + captions -> final vertical MP4."""
+import os
 import random
 from pathlib import Path
 
@@ -90,7 +91,6 @@ def assemble(cfg: Config, workdir: Path, scene_clips: list[Path], voice_wavs: li
         # Ollie & Buddy (user, 12-29: "music quieter, the voice like the What If agent"): the
         # voice is brought to a steady loudness first, the music sits ~25 dB under it, and the
         # whole mix ends at -15 LUFS like the What If videos.
-        import os
         vol = float(os.getenv("DUO_MUSIC_VOLUME", "0.05"))
         audio = ("[1:a]loudnorm=I=-16:TP=-1.5:LRA=11[vn];"
                  + (f"[2:a]volume={vol}[m];[vn][m]amix=inputs=2:duration=first:"
@@ -138,7 +138,25 @@ def add_badge(cfg: Config, clip: Path, text: str, out: Path):
          str(out)])
 
 
-def add_plate(cfg: Config, clip: Path, plate: dict, out: Path):
+def add_plate(cfg: Config, clip: Path, plate: dict, out: Path, start: float = 0.0,
+              end: float | None = None):
+    """The key fact as an on-screen card: animated (motion.py), or the plain card below if that
+    fails or PLATE_STYLE=simple. A card carried over from the scene before (start > 0) is only
+    drawn animated."""
+    if os.getenv("PLATE_STYLE", "animated").strip().lower() != "simple" and plate.get("big"):
+        try:
+            from .motion import add_card
+            add_card(cfg, clip, plate, out, start, end)
+            return
+        except Exception as e:
+            print(f"   (animated card failed, plain card instead: {type(e).__name__}: {e})")
+    if start > 0:
+        clip.replace(out)
+        return
+    _plain_plate(cfg, clip, plate, out)
+
+
+def _plain_plate(cfg: Config, clip: Path, plate: dict, out: Path):
     """The key fact as a big on-screen card (film episodes): a bold line and a small line in
     a light box in the upper third, fading in."""
     big, small = str(plate.get("big") or "").upper(), str(plate.get("small") or "")

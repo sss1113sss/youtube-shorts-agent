@@ -16,6 +16,7 @@ from pathlib import Path
 
 from shorts_agent.captions import build_ass
 from shorts_agent.config import Config
+from shorts_agent.motion import MIN_SHOW
 from shorts_agent.render import add_badge, add_plate, add_speaker, assemble, make_scene_clip
 from shorts_agent.visuals import fetch_clip
 from shorts_agent.voice import narrate_scene
@@ -107,6 +108,7 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
 
     # 3. Footage per scene
     clips, wavs, all_words, t0, used = [], [], [], 0.0, set()
+    carried = None                                     # a fact card that goes on in the next scene
     from shorts_agent import aiart, anymodel, openrouter_video, pollinations_video
     cartoon = style == "cartoon"
     use_any = anymodel.enabled() and cartoon          # free AI pictures via AnyModel
@@ -156,6 +158,13 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
             make_scene_clip(cfg, src, dur, base)
             if scene.get("plate"):
                 add_plate(cfg, base, scene["plate"], clip)
+                # a card on a very short line ("Look.") was gone after 0.9 s: it stays on
+                # screen into the next scene until it can be read
+                carried = (scene["plate"], dur) if dur < MIN_SHOW - 0.6 else None
+            elif carried:
+                add_plate(cfg, base, carried[0], clip, start=carried[1],
+                          end=min(MIN_SHOW, carried[1] + dur))
+                carried = None
             else:
                 base.replace(clip)
         elif narrated:                 # format v2: one narrator, no character stickers
