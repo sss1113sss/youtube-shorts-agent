@@ -1,5 +1,8 @@
 name: Voice check (Edge voices for Ollie & Buddy)
-on: workflow_dispatch
+on:
+  push:
+    branches: [claude/ollie-buddy-duo]
+    paths: [".github/workflows/voice-check.yml"]
 jobs:
   check:
     runs-on: ubuntu-latest
