@@ -132,7 +132,10 @@ def draw_cast(description: str, cast: list[str], out: Path, seed: int,
     prompt = (f"{description.strip().rstrip('.')}. Characters: {who}. Same 2D cartoon "
               f"character design as the references (same face, hair, beard, glasses and clothes), "
               f"placed naturally in the scene and acting. Each of these {len(urls)} hero(es) "
-              f"appears only once; all other people look different from them. {STYLE}")[:1500]
+              f"appears only once; all other people look different from them."
+              + (" Buddy, the young man in the green hoodie, wears NO glasses (only grey-bearded "
+                 "Ollie wears round glasses)." if "buddy" in cast else "")
+              + f" {STYLE}")[:1500]
     params = {"width": w, "height": h, "seed": seed, "nologo": "true", "private": "true",
               "safe": "true", "image": "|".join(urls),
               "model": os.getenv("AI_ART_REF_MODEL", "black-forest-labs/flux.2-klein-4b")}
