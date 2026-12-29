@@ -61,6 +61,8 @@ def build_ass(words, width: int, height: int, font: str, hook: str | None = None
     where the spoken word lights up in the speaker's colour) with absolute times in seconds.
     Captions sit small at the bottom, below the speaking character."""
     margin = int(os.getenv("CAPTION_MARGIN_FILM", "430")) if film else CAPTION_MARGIN
+    if title_card:   # Ollie & Buddy episodes: captions low, off the heroes' faces (user, 12-29)
+        margin = int(os.getenv("CAPTION_MARGIN_DUO", "210"))
     if film:
         hook = None            # the film opens with a scene, not with a title card
     if title_card:             # Ollie & Buddy episodes: the episode's name, big, on the first

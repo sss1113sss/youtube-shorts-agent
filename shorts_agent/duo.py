@@ -13,6 +13,11 @@ Why (analysis of 2026-12-29, see README "Ollie & Buddy episodes"):
   2026-12-19.
 We keep OUR heroes, our catchphrase and our own topics: nothing is copied from that channel.
 
+Owner's sample (2026-12-29): our own Short about Ford's $5 day (X9wn-LI7r0o, 56 s), where
+Ollie and Buddy stand inside the 1914 scene: "make videos like this one, only fix the voice and
+where the text sits". So: 55-75 s, the heroes in almost every shot, also in the past, Brian's
+voice for Ollie, and small captions low on the screen instead of over the middle of the frame.
+
 Voices: Ollie = Brian (the voice of the What If agent, picked by the owner), Buddy = a younger,
 brighter voice. Each line is voiced by its speaker; the heroes are drawn into every scene they
 are in from the reference cards in assets/characters (aiart.draw_cast).
@@ -58,7 +63,7 @@ PROMPT = """{topic_line}
 Do NOT repeat any of these earlier topics (also not with other words):
 {history}
 
-Write ONE episode, 95-130 seconds when spoken (230-310 words), as a conversation between Buddy
+Write ONE episode, 55-75 seconds when spoken (150-200 words), as a conversation between Buddy
 and Ollie. The structure (follow it, but word everything freshly for this topic):
 1. HOOK (scenes 1-2): Buddy is in the middle of an everyday money moment and happy about it
    (paying for something, signing up, grabbing a deal, believing a label). First line max 12
@@ -66,7 +71,9 @@ and Ollie. The structure (follow it, but word everything freshly for this topic)
 2. Ollie stops him with one sharp, calm question ("Buddy, who told you that's a deal?").
    Buddy gives the naive reason everyone gives.
 3. "Look." Ollie takes him (and the viewer) back to where the trick was born: a real place and
-   year, the person or company that started it and why (3-6 lines, the most vivid part).
+   year, the person or company that started it and why (3-5 lines, the most vivid part). Both
+   heroes STAND INSIDE that past scene like time travellers, among the people of that year:
+   Ollie explains, Buddy looks around amazed (still in his hoodie, phone in hand).
 4. How it works on us today, with 2-3 concrete, well-documented numbers. Buddy reacts ("Wait,
    so I paid...?").
 5. Buddy asks about a popular myth around the topic ("Is it true that...?"). Ollie answers
@@ -76,8 +83,8 @@ and Ollie. The structure (follow it, but word everything freshly for this topic)
 Do NOT write a sign-off: the closing line "{closing}" is added automatically.
 
 Rules:
-- 24-36 scenes. Every scene is ONE spoken line (max 22 words) by "buddy" or "ollie". No
-  narrator. In part 3 Ollie tells the story while the pictures show the past.
+- 16-24 scenes. Every scene is ONE spoken line (max 18 words) by "buddy" or "ollie". No
+  narrator. In part 3 Ollie tells the story while both heroes stand in the past.
 - Every scene has "image": a film shot for an illustrator, 15-35 English words: camera shot
   (close-up / medium / wide / over-the-shoulder), place, who is in the frame, what they do,
   their emotion, light. For the past (part 3), describe the era, place and people of that time
@@ -85,8 +92,9 @@ Rules:
   in the picture, and never charts, graphs, papers, menus or screens with writing (they come
   out as garbled letters): show people, places and objects instead.
 - Every scene has "cast": which heroes are VISIBLE: [], ["buddy"], ["ollie"] or
-  ["buddy", "ollie"]. Present-day scenes show the heroes (often both, reacting to each other);
-  past scenes usually show only people of that time ([]).
+  ["buddy", "ollie"]. Almost every scene shows the heroes (often both, reacting to each
+  other), also the past scenes, where they stand among the people of that time; at most 2
+  scenes without them.
 - Every scene has "motion": what moves in the shot, 5-15 words.
 - One or two scenes (the key number, the busted myth) have "plate": {{"big": "max 22
   characters", "small": "max 40 characters"}}, for example {{"big": "1958, OSAKA", "small":
@@ -109,7 +117,7 @@ December 2026. Keep the vivid origin story (place, year, person) when it is docu
 correct its details rather than blur them. If a claim is doubtful, legendary or too precise to be sure, rewrite it into a
 statement that is surely true ("in the 1950s" instead of an exact day, "about" for a figure),
 mark a famous but unproven detail with "reportedly", or remove it. Fix the plates and the
-description the same way. Keep the conversation, the jokes, the JSON shape, 24-36 scenes and
+description the same way. Keep the conversation, the jokes, the JSON shape, 16-24 scenes and
 1-2 plates.
 
 Episode:
@@ -124,7 +132,7 @@ story part is vivid with a place, a year and a person, something new happens eve
 seconds, the myth answer is fair, the last exchange is funny. Every line must fit its speaker:
 Buddy asks, reacts, jokes and believes; Ollie knows and explains; Buddy never explains the
 trick. The story must make sense from start to end. Cut filler and lecture tone.
-Keep the facts as they are (do not add new ones), 24-36 scenes, 230-310 words, the same JSON
+Keep the facts as they are (do not add new ones), 16-24 scenes, 150-200 words, the same JSON
 shape and topic, 1-2 plates. Do not add a sign-off.
 
 Episode:
@@ -214,11 +222,11 @@ cart, why casinos have no clocks, why stores play slow music, bottled water, dia
 def _problems(s: dict) -> list[str]:
     issues = []
     scenes = s.get("scenes") or []
-    if not 22 <= len(scenes) <= 38:
-        issues.append(f"Use 24-36 scenes (you used {len(scenes)}).")
+    if not 15 <= len(scenes) <= 26:
+        issues.append(f"Use 16-24 scenes (you used {len(scenes)}).")
     words = sum(len(str(x.get("text", "")).split()) for x in scenes)
-    if not 215 <= words <= 330:
-        issues.append(f"Use 230-310 words in total (you wrote {words}).")
+    if not 140 <= words <= 215:
+        issues.append(f"Use 150-200 words in total (you wrote {words}).")
     for x in scenes:
         if x.get("speaker") not in VOICES or not str(x.get("text", "")).strip() \
                 or not str(x.get("image", "")).strip():
@@ -237,8 +245,8 @@ def _problems(s: dict) -> list[str]:
     title = str(s.get("title") or "").strip()
     if not title or len(title) > 45 or "?" in title or "#" in title:
         issues.append("Title: the trick's name in 2-5 words, max 40 characters, no ? or #.")
-    if sum(1 for x in scenes if x.get("cast")) < len(scenes) // 3:
-        issues.append("Show the heroes in at least a third of the scenes (cast).")
+    if sum(1 for x in scenes if not x.get("cast")) > 3:
+        issues.append("Show the heroes in almost every scene, also in the past (cast).")
     return issues
 
 

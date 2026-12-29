@@ -185,10 +185,11 @@ shorts_agent/youtube.py    авторизация и загрузка
 (Tuesday and Friday 6:17 PM Eastern), see `shorts_agent/slots.py`. While `data/paused.txt`
 exists, nothing is published.
 
-Each episode (`shorts_agent/duo.py`, `VIDEO_FORMAT=duo`) is a 1.5-2 minute conversation:
+Each episode (`shorts_agent/duo.py`, `VIDEO_FORMAT=duo`) is a ~1 minute (55-75 s) conversation:
 Buddy believes an everyday money trick, Ollie checks it: the origin story with a place and a
 year, how it works today with real numbers, a myth answered honestly, one practical rule, and
-the closing line "Buddy believes. Ollie checks." Both heroes are drawn into the scenes from
+the closing line "Buddy believes. Ollie checks." Both heroes are drawn into almost every scene,
+also into the past like time travellers (the owner's sample), from
 `assets/characters`. Voices: Ollie = Brian (the What If agent's narrator), Buddy = Andrew,
 a little faster and higher. Title = the trick's name in 2-5 words plus 3-4 hashtags; the name
 also shows big on the first frames.
