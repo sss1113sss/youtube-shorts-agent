@@ -75,7 +75,10 @@ def decide(history: list[dict], series: dict | None, now: datetime | None = None
     regular = [r for r in published if not r.get("series")]
     if WEEKLY:
         slot = WEEK_SLOTS.get(today.weekday())
-        if slot and not regular and now.strftime("%H:%M") >= slot:
+        # an episode published by hand in the last 2 days takes this slot's place
+        recent = [r for r in history if r.get("video_id") and r.get("created")
+                  and not r.get("series") and now - _local(r["created"]) < timedelta(days=2)]
+        if slot and not regular and not recent and now.strftime("%H:%M") >= slot:
             return "normal"
         return "none"
     if len(regular) < min(len(REGULAR_TIMES), _due(REGULAR_TIMES, now)):

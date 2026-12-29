@@ -62,17 +62,43 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
     narrated = script.get("format") == "narrated"
 
     def voice_all():
-        return [narrate_scene(sc["text"], EDGE_VOICES.get(sc.get("speaker"), cfg.voice),
-                              cfg.voice_rate, workdir, i,
+        # Ollie & Buddy episodes carry their own voice, speed and pitch per line (duo.VOICES)
+        return [narrate_scene(sc["text"],
+                              sc.get("edge") or EDGE_VOICES.get(sc.get("speaker"), cfg.voice),
+                              sc.get("rate") or cfg.voice_rate, workdir, i,
                               sc.get("voice") or (CHARACTERS[sc["speaker"]][1]
-                                                  if sc.get("speaker") in CHARACTERS else None))
+                                                  if sc.get("speaker") in CHARACTERS else None),
+                              pitch=sc.get("pitch"))
                 for i, sc in enumerate(script["scenes"])]
+    def voice_turns():
+        """Ollie & Buddy: each run of lines by one speaker is read in ONE Edge call, the way the
+        What If narrator reads a chapter (user, 12-29: "the voice like the What If agent").
+        Line by line restarted the intonation on every sentence. None if Edge fails."""
+        from shorts_agent.voice import narrate_script
+        out, scenes, i = [], script["scenes"], 0
+        while i < len(scenes):
+            j = i
+            while j + 1 < len(scenes) and scenes[j + 1].get("speaker") == scenes[i].get("speaker"):
+                j += 1
+            sc = scenes[i]
+            part = narrate_script([x["text"] for x in scenes[i:j + 1]], sc.get("edge") or cfg.voice,
+                                  sc.get("rate") or cfg.voice_rate, workdir, start_index=i,
+                                  tries=8, tag=f"turn{i}", pad_last=True,
+                                  pitch=sc.get("pitch") or "+0Hz")
+            if part is None:
+                print("   (a turn could not be voiced in one pass: voicing line by line)")
+                return None
+            out += part
+            i = j + 1
+        return out
     narration = None
     if script.get("format") == "narrated":          # one narrator: read the script in one pass
         from shorts_agent.voice import narrate_script
         narration = narrate_script([sc["text"] for sc in script["scenes"]],
                                    EDGE_VOICES.get("narrator", cfg.voice),
                                    os.getenv("NARRATOR_RATE", "+5%"), workdir)
+    if narration is None and script.get("kind") == "duo":
+        narration = voice_turns()
     if narration is None:
         narration = voice_all()
     if len(tts.engines_used) > 1:
@@ -93,8 +119,9 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
     art_on, art_fails, seed = [aiart.enabled()], [0], aiart.new_seed()
     for i, (scene, (wav, dur, words)) in enumerate(zip(script["scenes"], narration)):
         print(f"🎞  Scene {i + 1}/{len(script['scenes'])}: {scene['query']}")
+        duo = script.get("kind") == "duo"     # who speaks shows in the caption colour
         colour = (CHARACTERS[scene["speaker"]][2]
-                  if scene.get("speaker") in CHARACTERS and not film else None)
+                  if scene.get("speaker") in CHARACTERS and (duo or not film) else None)
         all_words += [[s + t0, e + t0, w] + ([colour] if colour else []) for s, e, w in words]
         src = None
         pic = workdir / f"ai_{i}.jpg"
@@ -162,7 +189,9 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
     ass = workdir / "subs.ass"
     ass.write_text(build_ass(all_words, cfg.width, cfg.height, cfg.font,
                              hook=script["scenes"][0]["text"] if script.get("scenes") else None,
-                             dialogue=dialogue, film=film), encoding="utf-8")
+                             dialogue=dialogue, film=film,
+                             title_card=script.get("name") if script.get("kind") == "duo" else None),
+              encoding="utf-8")
     final = workdir / "final.mp4"
     sfx = None
     if narrated:
@@ -176,7 +205,8 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
             events = [(s, "pop") for s in starts[:-1]] + [(s, "ding") for s in starts[-1:]]
             if events:
                 sfx = sfx_mod.track(t0, events, workdir / "sfx.wav")
-    assemble(cfg, workdir, clips, wavs, ass, final, badge=not (dialogue or narrated), sfx=sfx)
+    assemble(cfg, workdir, clips, wavs, ass, final, badge=not (dialogue or narrated), sfx=sfx,
+             duo=script.get("kind") == "duo")
     print(f"   ✓ {final}  ({t0:.1f} s)")
 
     record = {"topic": script["topic"], "title": script["title"],
@@ -258,7 +288,13 @@ def wants_story(history: list[dict]) -> bool:
 
 
 def regular_script(cfg: Config, history: list[dict], topic: str | None, kind: str = ""):
-    if os.getenv("VIDEO_FORMAT", "v2") == "v2":
+    if os.getenv("VIDEO_FORMAT", "duo") == "duo":
+        from shorts_agent.duo import write_duo
+        print("✍  Writing an Ollie & Buddy episode with AI… (2 a week, ~2 minutes)")
+        script = write_duo(cfg, [h["topic"] for h in history], topic,
+                           past_titles=[h.get("title", "") for h in history])
+        return script, "cartoon", "27", {"rubric": "duo"}
+    if os.getenv("VIDEO_FORMAT", "duo") == "v2":
         from shorts_agent import formats
         from shorts_agent.trends import viral_examples
         fmt = kind if kind in formats.FORMATS else formats.next_format(history)

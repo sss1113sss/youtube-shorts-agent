@@ -67,7 +67,8 @@ def add_speaker(cfg: Config, clip: Path, speaker: str, out: Path):
 
 
 def assemble(cfg: Config, workdir: Path, scene_clips: list[Path], voice_wavs: list[Path],
-             ass_file: Path, out: Path, badge: bool = True, sfx: Path | None = None):
+             ass_file: Path, out: Path, badge: bool = True, sfx: Path | None = None,
+             duo: bool = False):
     # 1) join scene videos and narration
     (workdir / "videos.txt").write_text("".join(f"file '{p.name}'\n" for p in scene_clips))
     (workdir / "voices.txt").write_text("".join(f"file '{p.name}'\n" for p in voice_wavs))
@@ -85,6 +86,16 @@ def assemble(cfg: Config, workdir: Path, scene_clips: list[Path], voice_wavs: li
                  f"[1:a][m]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]")
     else:
         audio = "[1:a]anull[a]"
+    if duo:
+        # Ollie & Buddy (user, 12-29: "music quieter, the voice like the What If agent"): the
+        # voice is brought to a steady loudness first, the music sits ~25 dB under it, and the
+        # whole mix ends at -15 LUFS like the What If videos.
+        import os
+        vol = float(os.getenv("DUO_MUSIC_VOLUME", "0.05"))
+        audio = ("[1:a]loudnorm=I=-16:TP=-1.5:LRA=11[vn];"
+                 + (f"[2:a]volume={vol}[m];[vn][m]amix=inputs=2:duration=first:"
+                    f"dropout_transition=0:normalize=0,loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000[a]"
+                    if tracks else "[vn]loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000[a]"))
     if sfx is not None and sfx.exists():         # pops and a register bell on the number badges
         sfx_index = inputs.count("-i")
         inputs += ["-i", sfx.name]

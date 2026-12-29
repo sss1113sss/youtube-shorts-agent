@@ -27,7 +27,7 @@ ROLES = {
 }
 CAST = {
     "buddy": ("Buddy, a friendly 25-year-old man with messy brown hair, light stubble, big curious "
-              "eyes and an open smile, wearing a green hoodie"),
+              "eyes and an open smile, NO glasses, wearing a green hoodie"),
     "ollie": ("Ollie, a calm wise 60-year-old man with short grey hair, a neat grey beard, round "
               "glasses and a brown tweed jacket over a cream turtleneck"),
 }

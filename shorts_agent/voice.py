@@ -36,11 +36,11 @@ _piper_voice = None
 engines_used: set[str] = set()   # which engines voiced the current video
 
 
-async def _edge(text: str, voice: str, rate: str, out_mp3: Path):
+async def _edge(text: str, voice: str, rate: str, out_mp3: Path, pitch: str = "+0Hz"):
     try:
-        comm = edge_tts.Communicate(text, voice, rate=rate, boundary="WordBoundary")
+        comm = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch, boundary="WordBoundary")
     except TypeError:  # older edge-tts versions emit WordBoundary by default
-        comm = edge_tts.Communicate(text, voice, rate=rate)
+        comm = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
     words = []
     with open(out_mp3, "wb") as f:
         async for chunk in comm.stream():
@@ -107,22 +107,28 @@ def _even_timings(text: str, duration: float):
 
 
 def _synthesize(text: str, voice: str, rate: str, workdir: Path, idx: int,
-                kokoro_voice: str | None = None):
+                kokoro_voice: str | None = None, pitch: str = "+0Hz"):
     """Returns (raw audio path, word timings or [])."""
     global _edge_broken, _kokoro_broken
     # auto: the human-sounding Edge neural voices first, then Kokoro, then Piper
     if TTS_ENGINE in ("auto", "edge") and not _edge_broken:
         mp3 = workdir / f"voice_{idx}.mp3"
-        for attempt in range(3):
+        # The Edge service now and then closes a connection before any audio (a check on
+        # 2026-12-29: the same voice failed, then worked a minute later). So more, slower tries
+        # before the whole video falls back to Kokoro.
+        tries = int(os.getenv("EDGE_TRIES", "10"))
+        for attempt in range(tries):
             try:
-                words = asyncio.run(_edge(text, voice, rate, mp3))
+                words = asyncio.run(_edge(text, voice, rate, mp3, pitch))
                 if mp3.exists() and mp3.stat().st_size > 0:
                     engines_used.add("edge")
                     return mp3, words
             except Exception as e:  # network / blocking problems
-                print(f"   ! Edge TTS failed ({type(e).__name__}), attempt {attempt + 1}/3")
-                time.sleep(3 * (attempt + 1))
-        if TTS_ENGINE == "edge":
+                print(f"   ! Edge TTS failed ({type(e).__name__}), attempt {attempt + 1}/{tries}")
+                time.sleep(min(6 * (attempt + 1), 40))
+        if TTS_ENGINE == "edge" or os.getenv("EDGE_REQUIRED", "").strip() in ("1", "true", "yes"):
+            # Ollie & Buddy episodes: better no video this hour (the next hourly run tries again)
+            # than an episode in the robotic spare voice
             raise RuntimeError("Edge TTS is unavailable")
         print("   → Edge voices unavailable: Kokoro for the rest of this video")
         _edge_broken = True
@@ -144,10 +150,10 @@ def _synthesize(text: str, voice: str, rate: str, workdir: Path, idx: int,
 
 
 def narrate_scene(text: str, voice: str, rate: str, workdir: Path, idx: int,
-                  kokoro_voice: str | None = None):
+                  kokoro_voice: str | None = None, pitch: str | None = None):
     """Returns (wav_path, duration, word_timings relative to scene start).
     kokoro_voice: a Kokoro voice for this line (dialogue videos give each character its own)."""
-    raw, words = _synthesize(text, voice, rate, workdir, idx, kokoro_voice)
+    raw, words = _synthesize(text, voice, rate, workdir, idx, kokoro_voice, pitch or "+0Hz")
     wav = workdir / f"voice_{idx}.wav"
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw),
@@ -163,7 +169,9 @@ def _pieces(text: str) -> list[str]:
     return re.findall(r"[a-z0-9']+", text.lower())
 
 
-def narrate_script(texts: list[str], voice: str, rate: str, workdir: Path):
+def narrate_script(texts: list[str], voice: str, rate: str, workdir: Path, start_index: int = 0,
+                   tries: int = 3, tag: str = "full", pad_last: bool = False,
+                   pitch: str = "+0Hz"):
     """Read the whole script in ONE Edge call (one narrator), then cut it into scenes.
 
     Line-by-line synthesis restarts the intonation on every sentence and adds a fixed pause,
@@ -173,15 +181,15 @@ def narrate_script(texts: list[str], voice: str, rate: str, workdir: Path):
     line by line as before)."""
     if TTS_ENGINE not in ("auto", "edge") or _edge_broken:
         return None
-    mp3 = workdir / "voice_full.mp3"
+    mp3 = workdir / f"voice_{tag}.mp3"
     words = None
-    for attempt in range(3):
+    for attempt in range(tries):
         try:
-            words = asyncio.run(_edge(" ".join(t.strip() for t in texts), voice, rate, mp3))
+            words = asyncio.run(_edge(" ".join(t.strip() for t in texts), voice, rate, mp3, pitch))
             break
         except Exception as e:
-            print(f"   ! Edge TTS (whole script) failed ({type(e).__name__}), attempt {attempt + 1}/3")
-            time.sleep(3 * (attempt + 1))
+            print(f"   ! Edge TTS (whole script) failed ({type(e).__name__}), attempt {attempt + 1}/{tries}")
+            time.sleep(min(6 * (attempt + 1), 40))
     if not words or not mp3.exists():
         return None
     # match Edge's word timings to scenes by counting normalized word pieces
@@ -207,9 +215,10 @@ def narrate_script(texts: list[str], voice: str, rate: str, workdir: Path):
     cuts.append(total)
     out = []
     for k, ((a, b), start, end) in enumerate(zip(spans, cuts, cuts[1:])):
-        wav = workdir / f"voice_{k}.wav"
+        wav = workdir / f"voice_{start_index + k}.wav"
+        pad = ["-af", f"apad=pad_dur={PAUSE_AFTER_SCENE}"] if pad_last and k == len(spans) - 1 else []
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp3), "-ss", f"{start:.3f}",
-                        "-to", f"{end:.3f}", "-ar", "48000", "-ac", "2", str(wav)], check=True)
+                        "-to", f"{end:.3f}", *pad, "-ar", "48000", "-ac", "2", str(wav)], check=True)
         dur = probe_duration(wav)
         scene_words = [[s - start, e - start, w] for s, e, w in words[a:b]]
         out.append((wav, dur, scene_words))
