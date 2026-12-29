@@ -197,3 +197,11 @@ also shows big on the first frames.
 Why: 51 near-identical one-narrator Shorts over still pictures got almost no views, while a
 channel with the same kind of idea grows with 2-3 polished ~2-minute episodes a week, the same
 two heroes in every frame and a fixed story shape. Our own best video was an Ollie + Buddy one.
+
+### Animated fact card
+
+The key fact of an episode ("1958, FRESNO") is an animated card (`shorts_agent/motion.py`): letters
+rise from behind an edge and a yellow line draws under them. It is drawn with Pillow and ffmpeg, so
+it costs nothing and needs no new key. If a line is too short to read the card, it stays on
+screen into the next scene. If the animation fails, the old plain card is used. To switch it off,
+set `PLATE_STYLE=simple`. Style rules: `MOTION.md` and `brand.md`.
