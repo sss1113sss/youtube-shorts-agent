@@ -265,7 +265,10 @@ def _to_script(s: dict) -> dict:
         sc = {"speaker": who, "edge": VOICES[who][0], "rate": VOICES[who][1],
               "pitch": VOICES[who][2], "voice": KOKORO[who], "text": str(x["text"]).strip(),
               "image": str(x["image"]).strip(),
-              "cast": [c for c in (x.get("cast") or []) if c in CAST],
+              # Buddy alone came out with Ollie's glasses in 4 of 4 test shots; with both heroes
+              # in the frame he looks right, so a Buddy shot always shows Ollie too
+              "cast": (["buddy", "ollie"] if [c for c in (x.get("cast") or []) if c in CAST] == ["buddy"]
+                       else [c for c in (x.get("cast") or []) if c in CAST]),
               "motion": str(x.get("motion") or "").strip(), "query": _query(str(x["image"]))}
         p = x.get("plate")
         if isinstance(p, dict) and p.get("big"):

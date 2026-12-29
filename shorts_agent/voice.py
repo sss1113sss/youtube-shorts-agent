@@ -116,7 +116,7 @@ def _synthesize(text: str, voice: str, rate: str, workdir: Path, idx: int,
         # The Edge service now and then closes a connection before any audio (a check on
         # 2026-12-29: the same voice failed, then worked a minute later). So more, slower tries
         # before the whole video falls back to Kokoro.
-        tries = int(os.getenv("EDGE_TRIES", "6"))
+        tries = int(os.getenv("EDGE_TRIES", "10"))
         for attempt in range(tries):
             try:
                 words = asyncio.run(_edge(text, voice, rate, mp3, pitch))
@@ -125,8 +125,10 @@ def _synthesize(text: str, voice: str, rate: str, workdir: Path, idx: int,
                     return mp3, words
             except Exception as e:  # network / blocking problems
                 print(f"   ! Edge TTS failed ({type(e).__name__}), attempt {attempt + 1}/{tries}")
-                time.sleep(4 * (attempt + 1))
-        if TTS_ENGINE == "edge":
+                time.sleep(min(6 * (attempt + 1), 40))
+        if TTS_ENGINE == "edge" or os.getenv("EDGE_REQUIRED", "").strip() in ("1", "true", "yes"):
+            # Ollie & Buddy episodes: better no video this hour (the next hourly run tries again)
+            # than an episode in the robotic spare voice
             raise RuntimeError("Edge TTS is unavailable")
         print("   → Edge voices unavailable: Kokoro for the rest of this video")
         _edge_broken = True

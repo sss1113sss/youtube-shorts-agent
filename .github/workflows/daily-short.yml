@@ -142,6 +142,7 @@ jobs:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
           VIDEO_FORMAT: ${{ github.event.inputs.format || vars.VIDEO_FORMAT || 'duo' }}  # 12-29: Ollie & Buddy episodes, 2 a week (shorts_agent/duo.py); v2 = one narrator
           FORMAT_V2: ${{ github.event.inputs.v2_format }}
+          EDGE_REQUIRED: "1"   # no episode in the robotic spare voice: fail, the next hourly run retries
           STORY_FORMAT: always
           STORY_EVERY_DAYS: "0"  # cartoon story days turned off by the user on 2026-12-12
           SUBSCRIBER_GOAL: ${{ vars.SUBSCRIBER_GOAL || '0' }}   # 0 = no limit
