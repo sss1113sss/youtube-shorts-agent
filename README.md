@@ -178,3 +178,21 @@ shorts_agent/youtube.py    авторизация и загрузка
 маскот-сова в углу, надписи на AI-картинках (выходили с ошибками).
 Код: `shorts_agent/formats.py`. Старый формат: переменная `VIDEO_FORMAT=dialogue`.
 Один формат принудительно: переменная `FORMAT_V2=lesson|idea|story|check`.
+
+## Ollie & Buddy episodes (since 2026-12-29)
+
+2 quality videos a week instead of 2 Shorts a day: Wednesday and Saturday 04:17 Tashkent
+(Tuesday and Friday 6:17 PM Eastern), see `shorts_agent/slots.py`. While `data/paused.txt`
+exists, nothing is published.
+
+Each episode (`shorts_agent/duo.py`, `VIDEO_FORMAT=duo`) is a 1.5-2 minute conversation:
+Buddy believes an everyday money trick, Ollie checks it: the origin story with a place and a
+year, how it works today with real numbers, a myth answered honestly, one practical rule, and
+the closing line "Buddy believes. Ollie checks." Both heroes are drawn into the scenes from
+`assets/characters`. Voices: Ollie = Brian (the What If agent's narrator), Buddy = Andrew,
+a little faster and higher. Title = the trick's name in 2-5 words plus 3-4 hashtags; the name
+also shows big on the first frames.
+
+Why: 51 near-identical one-narrator Shorts over still pictures got almost no views, while a
+channel with the same kind of idea grows with 2-3 polished ~2-minute episodes a week, the same
+two heroes in every frame and a fixed story shape. Our own best video was an Ollie + Buddy one.

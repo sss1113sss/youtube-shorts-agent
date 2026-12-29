@@ -36,11 +36,11 @@ _piper_voice = None
 engines_used: set[str] = set()   # which engines voiced the current video
 
 
-async def _edge(text: str, voice: str, rate: str, out_mp3: Path):
+async def _edge(text: str, voice: str, rate: str, out_mp3: Path, pitch: str = "+0Hz"):
     try:
-        comm = edge_tts.Communicate(text, voice, rate=rate, boundary="WordBoundary")
+        comm = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch, boundary="WordBoundary")
     except TypeError:  # older edge-tts versions emit WordBoundary by default
-        comm = edge_tts.Communicate(text, voice, rate=rate)
+        comm = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
     words = []
     with open(out_mp3, "wb") as f:
         async for chunk in comm.stream():
@@ -107,7 +107,7 @@ def _even_timings(text: str, duration: float):
 
 
 def _synthesize(text: str, voice: str, rate: str, workdir: Path, idx: int,
-                kokoro_voice: str | None = None):
+                kokoro_voice: str | None = None, pitch: str = "+0Hz"):
     """Returns (raw audio path, word timings or [])."""
     global _edge_broken, _kokoro_broken
     # auto: the human-sounding Edge neural voices first, then Kokoro, then Piper
@@ -115,7 +115,7 @@ def _synthesize(text: str, voice: str, rate: str, workdir: Path, idx: int,
         mp3 = workdir / f"voice_{idx}.mp3"
         for attempt in range(3):
             try:
-                words = asyncio.run(_edge(text, voice, rate, mp3))
+                words = asyncio.run(_edge(text, voice, rate, mp3, pitch))
                 if mp3.exists() and mp3.stat().st_size > 0:
                     engines_used.add("edge")
                     return mp3, words
@@ -144,10 +144,10 @@ def _synthesize(text: str, voice: str, rate: str, workdir: Path, idx: int,
 
 
 def narrate_scene(text: str, voice: str, rate: str, workdir: Path, idx: int,
-                  kokoro_voice: str | None = None):
+                  kokoro_voice: str | None = None, pitch: str | None = None):
     """Returns (wav_path, duration, word_timings relative to scene start).
     kokoro_voice: a Kokoro voice for this line (dialogue videos give each character its own)."""
-    raw, words = _synthesize(text, voice, rate, workdir, idx, kokoro_voice)
+    raw, words = _synthesize(text, voice, rate, workdir, idx, kokoro_voice, pitch or "+0Hz")
     wav = workdir / f"voice_{idx}.wav"
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw),
