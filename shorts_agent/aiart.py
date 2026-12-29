@@ -129,8 +129,12 @@ def draw_cast(description: str, cast: list[str], out: Path, seed: int,
         return draw(description, out, seed, w, h)
     who = "; ".join(f"{CAST[c]} (exactly as in reference picture {i + 1})"
                     for i, c in enumerate(cast) if c in CAST)
-    prompt = (f"{description.strip().rstrip('.')}. Characters: {who}. Same 2D cartoon "
-              f"character design as the references (same face, hair, beard, glasses and clothes), "
+    # Buddy kept getting Ollie's glasses (3 of 13 shots on 12-29), so the no-glasses rule
+    # comes first and "glasses" is no longer in the list of things to copy.
+    prompt = ((("IMPORTANT: Buddy, the young man in the green hoodie, has bare eyes and wears "
+                "NO glasses. ") if "buddy" in cast else "")
+              + f"{description.strip().rstrip('.')}. Characters: {who}. Same 2D cartoon "
+              f"character design as the references (same face, hair, beard and clothes), "
               f"placed naturally in the scene and acting. Each of these {len(urls)} hero(es) "
               f"appears only once; all other people look different from them."
               + (" Buddy, the young man in the green hoodie, wears NO glasses (only grey-bearded "
