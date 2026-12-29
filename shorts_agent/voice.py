@@ -169,7 +169,9 @@ def _pieces(text: str) -> list[str]:
     return re.findall(r"[a-z0-9']+", text.lower())
 
 
-def narrate_script(texts: list[str], voice: str, rate: str, workdir: Path):
+def narrate_script(texts: list[str], voice: str, rate: str, workdir: Path, start_index: int = 0,
+                   tries: int = 3, tag: str = "full", pad_last: bool = False,
+                   pitch: str = "+0Hz"):
     """Read the whole script in ONE Edge call (one narrator), then cut it into scenes.
 
     Line-by-line synthesis restarts the intonation on every sentence and adds a fixed pause,
@@ -179,15 +181,15 @@ def narrate_script(texts: list[str], voice: str, rate: str, workdir: Path):
     line by line as before)."""
     if TTS_ENGINE not in ("auto", "edge") or _edge_broken:
         return None
-    mp3 = workdir / "voice_full.mp3"
+    mp3 = workdir / f"voice_{tag}.mp3"
     words = None
-    for attempt in range(3):
+    for attempt in range(tries):
         try:
-            words = asyncio.run(_edge(" ".join(t.strip() for t in texts), voice, rate, mp3))
+            words = asyncio.run(_edge(" ".join(t.strip() for t in texts), voice, rate, mp3, pitch))
             break
         except Exception as e:
-            print(f"   ! Edge TTS (whole script) failed ({type(e).__name__}), attempt {attempt + 1}/3")
-            time.sleep(3 * (attempt + 1))
+            print(f"   ! Edge TTS (whole script) failed ({type(e).__name__}), attempt {attempt + 1}/{tries}")
+            time.sleep(min(6 * (attempt + 1), 40))
     if not words or not mp3.exists():
         return None
     # match Edge's word timings to scenes by counting normalized word pieces
@@ -213,9 +215,10 @@ def narrate_script(texts: list[str], voice: str, rate: str, workdir: Path):
     cuts.append(total)
     out = []
     for k, ((a, b), start, end) in enumerate(zip(spans, cuts, cuts[1:])):
-        wav = workdir / f"voice_{k}.wav"
+        wav = workdir / f"voice_{start_index + k}.wav"
+        pad = ["-af", f"apad=pad_dur={PAUSE_AFTER_SCENE}"] if pad_last and k == len(spans) - 1 else []
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp3), "-ss", f"{start:.3f}",
-                        "-to", f"{end:.3f}", "-ar", "48000", "-ac", "2", str(wav)], check=True)
+                        "-to", f"{end:.3f}", *pad, "-ar", "48000", "-ac", "2", str(wav)], check=True)
         dur = probe_duration(wav)
         scene_words = [[s - start, e - start, w] for s, e, w in words[a:b]]
         out.append((wav, dur, scene_words))

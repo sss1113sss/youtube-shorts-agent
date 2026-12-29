@@ -70,12 +70,35 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
                                                   if sc.get("speaker") in CHARACTERS else None),
                               pitch=sc.get("pitch"))
                 for i, sc in enumerate(script["scenes"])]
+    def voice_turns():
+        """Ollie & Buddy: each run of lines by one speaker is read in ONE Edge call, the way the
+        What If narrator reads a chapter (user, 12-29: "the voice like the What If agent").
+        Line by line restarted the intonation on every sentence. None if Edge fails."""
+        from shorts_agent.voice import narrate_script
+        out, scenes, i = [], script["scenes"], 0
+        while i < len(scenes):
+            j = i
+            while j + 1 < len(scenes) and scenes[j + 1].get("speaker") == scenes[i].get("speaker"):
+                j += 1
+            sc = scenes[i]
+            part = narrate_script([x["text"] for x in scenes[i:j + 1]], sc.get("edge") or cfg.voice,
+                                  sc.get("rate") or cfg.voice_rate, workdir, start_index=i,
+                                  tries=8, tag=f"turn{i}", pad_last=True,
+                                  pitch=sc.get("pitch") or "+0Hz")
+            if part is None:
+                print("   (a turn could not be voiced in one pass: voicing line by line)")
+                return None
+            out += part
+            i = j + 1
+        return out
     narration = None
     if script.get("format") == "narrated":          # one narrator: read the script in one pass
         from shorts_agent.voice import narrate_script
         narration = narrate_script([sc["text"] for sc in script["scenes"]],
                                    EDGE_VOICES.get("narrator", cfg.voice),
                                    os.getenv("NARRATOR_RATE", "+5%"), workdir)
+    if narration is None and script.get("kind") == "duo":
+        narration = voice_turns()
     if narration is None:
         narration = voice_all()
     if len(tts.engines_used) > 1:
@@ -182,7 +205,8 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
             events = [(s, "pop") for s in starts[:-1]] + [(s, "ding") for s in starts[-1:]]
             if events:
                 sfx = sfx_mod.track(t0, events, workdir / "sfx.wav")
-    assemble(cfg, workdir, clips, wavs, ass, final, badge=not (dialogue or narrated), sfx=sfx)
+    assemble(cfg, workdir, clips, wavs, ass, final, badge=not (dialogue or narrated), sfx=sfx,
+             duo=script.get("kind") == "duo")
     print(f"   ✓ {final}  ({t0:.1f} s)")
 
     record = {"topic": script["topic"], "title": script["title"],
