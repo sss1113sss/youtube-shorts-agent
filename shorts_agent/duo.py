@@ -222,7 +222,7 @@ screens, subscription boxes, the history of the credit card, the invention of th
 cart, why casinos have no clocks, why stores play slow music, bottled water, diamond rings."""
 
 
-def _problems(s: dict) -> list[str]:
+def _problems(s: dict, year: str | None = None) -> list[str]:
     issues = []
     scenes = s.get("scenes") or []
     if not 15 <= len(scenes) <= 26:
@@ -251,6 +251,13 @@ def _problems(s: dict) -> list[str]:
     title = str(s.get("title") or "").strip()
     if not title or len(title) > 45 or "?" in title or "#" in title:
         issues.append("Title: the trick's name in 2-5 words, max 40 characters, no ? or #.")
+    # The 12-29 preview dropped "September 1958 in Fresno" and the past lost its point.
+    if year and not any(year in str(x.get("text", "")) for x in scenes):
+        issues.append(f"Ollie must say the year {year} and the place of the origin story out "
+                      f"loud when the heroes step into the past.")
+    if year and not any(year in str((x.get("plate") or {}).get("big", "")) for x in plates):
+        issues.append(f'The plate of the first past scene must show the year {year} '
+                      f'and the place (e.g. "big": "SEPTEMBER {year}").')
     if sum(1 for x in scenes if not x.get("cast")) > 3:
         issues.append("Show the heroes in almost every scene, also in the past (cast).")
     return issues
@@ -315,6 +322,7 @@ def write_duo(cfg: Config, past_topics: list[str], forced_topic: str | None = No
     history = "\n".join(f"- {t}" for t in past_topics[-90:]) or "- (none yet)"
     done = {t.strip().lower() for t in past_topics}
     seed = None if forced_topic else next((sd for sd in SEEDS if sd[0].lower() not in done), None)
+    year = (re.findall(r"\b1[6-9]\d\d\b", seed[1]) or [None])[0] if seed else None
     if forced_topic:
         topic_line = f"The topic of this episode is: {forced_topic}"
     elif seed:
@@ -333,7 +341,7 @@ def write_duo(cfg: Config, past_topics: list[str], forced_topic: str | None = No
         raw = re.sub(r"<think>.*?</think>", "", _chat(client, models, messages), flags=re.DOTALL)
         try:
             s = _extract_json(raw)
-            issues = _problems(s)
+            issues = _problems(s, year)
             old = None if forced_topic or seed else too_similar(
                 f"{s.get('topic', '')} {s.get('title', '')}", (past_titles or []) + past_topics)
             if old:
@@ -344,7 +352,7 @@ def write_duo(cfg: Config, past_topics: list[str], forced_topic: str | None = No
             for name, step in (("editor pass", EDITOR), ("fact check", FACTCHECK)):
                 try:
                     better = _ask(client, models, step.format(script=json.dumps(s, ensure_ascii=False)))
-                    if not _problems(better):
+                    if not _problems(better, year):
                         s = better
                         print(f"   {name}: ok")
                     else:
