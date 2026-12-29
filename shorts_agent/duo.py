@@ -80,7 +80,10 @@ and Ollie. The structure (follow it, but word everything freshly for this topic)
    honestly: busts it, or says what part is true. This keeps the episode fair.
 6. The practical rule: one thing the viewer can do today, in Ollie's words, and a short funny
    last exchange between them.
-Do NOT write a sign-off: the closing line "{closing}" is added automatically.
+Do NOT write a sign-off and never use the words "Buddy believes" or "Ollie checks" in a line:
+the closing line "{closing}" is added automatically right after your last line.
+Everything Buddy says must be something a real person really says or does (no impossible
+numbers like "my payment covered one penny"); every claim must be true as stated.
 
 Rules:
 - 16-24 scenes. Every scene is ONE spoken line (max 18 words) by "buddy" or "ollie". No
@@ -235,6 +238,9 @@ def _problems(s: dict) -> list[str]:
         if not isinstance(x.get("cast", []), list) or any(c not in CAST for c in x.get("cast") or []):
             issues.append('"cast" must be a list with only "buddy" and/or "ollie".')
             break
+    if any(re.search(r"buddy believes|ollie checks", str(x.get("text", "")), re.I) for x in scenes):
+        issues.append('Do not use the catchphrase "Buddy believes. Ollie checks." in any line: '
+                      'it is added automatically at the end.')
     if scenes and scenes[0].get("speaker") != "buddy":
         issues.append("Buddy speaks first: open with his everyday money moment.")
     if scenes and len(str(scenes[0].get("text", "")).split()) > 13:
