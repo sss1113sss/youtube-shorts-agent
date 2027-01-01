@@ -104,11 +104,28 @@ class _Snow:
         return img.tobytes()
 
 
+def winterize(img, ground=0.55):
+    """A drawn summer background (PIL image) made wintry: green grass turns to snow, green
+    leaves get a frosty white. Other colours stay as they are."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(img.convert("RGB")).astype(np.float32)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    green = (g > r + 12) & (g > b + 6)
+    h = a.shape[0]
+    rows = np.arange(h, dtype=np.float32)[:, None] / h
+    k = np.where(rows > ground, 0.82, 0.42) * green           # ground: snow, trees: frost
+    snow = np.array([236, 243, 252], dtype=np.float32)
+    shade = (a.mean(axis=2, keepdims=True) / 255.0) * 0.12 + 0.9  # keep a little of the drawing's shading
+    out = a * (1 - k[..., None]) + (snow * shade) * k[..., None]
+    return Image.fromarray(out.clip(0, 255).astype("uint8"), "RGB")
+
+
 GRADE = ("colorbalance=rs=-0.05:gs=-0.01:bs=0.07:rm=-0.04:bm=0.05:rh=-0.02:bh=0.04,"
          "eq=saturation=0.9:brightness=0.01")
 
 
-def apply(src, dst, snow=True, frost=True, grade=True, density=1.3, crf="20"):
+def apply(src, dst, snow=True, frost=True, grade=True, density=1.3, crf="20", preset="medium"):
     """Give a finished video the winter look. Returns dst, or src if anything went wrong."""
     try:
         w, h, fps, dur = _probe(src)
@@ -129,7 +146,7 @@ def apply(src, dst, snow=True, frost=True, grade=True, density=1.3, crf="20"):
             parts.append(f"[{k}:v]scale={w}:{h}:flags=bicubic[s];[{last}][s]overlay=0:0:eof_action=pass[o]")
             last = "o"
         cmd += ["-filter_complex", ";".join(parts), "-map", f"[{last}]", "-map", "0:a?", "-c:a", "copy",
-                "-c:v", "libx264", "-preset", "medium", "-crf", crf, "-pix_fmt", "yuv420p",
+                "-c:v", "libx264", "-preset", preset, "-crf", crf, "-pix_fmt", "yuv420p",
                 "-r", f"{fps:g}", "-movflags", "+faststart", dst]
         if snow:
             flakes = _Snow(sw, sh, density)
@@ -151,6 +168,15 @@ def apply(src, dst, snow=True, frost=True, grade=True, density=1.3, crf="20"):
             os.remove(dst + ".frost.png")
         except OSError:
             pass
+
+
+def apply_in_place(path, **kw):
+    """Same as apply, but the winter video takes the place of the original file."""
+    tmp = path[:-4] + "_winter.mp4"
+    if apply(path, tmp, **kw) == tmp:
+        os.replace(path, path[:-4] + "_plain.mp4")
+        os.replace(tmp, path)
+    return path
 
 
 if __name__ == "__main__":
