@@ -314,6 +314,24 @@ def _ask(client, models, prompt: str) -> dict:
     return _extract_json(re.sub(r"<think>.*?</think>", "", raw, flags=re.DOTALL))
 
 
+# Winter season (January 2027, see season.json): every episode is about a winter money moment.
+WINTER_TOPIC = """Choose the topic yourself: one everyday money trick, habit or myth that belongs to
+WINTER and that millions of people meet in January, with a real, documented origin story.
+The whole episode happens in winter: snow outside, warm coats, scarves, hot drinks, short days.
+Examples of the KIND of topic (pick a fresh one, check the list of earlier topics):
+- January sales and "white sales" (the first one is credited to a Philadelphia store in the 1870s)
+- heating bills and thermostat myths (does turning the heat off and on cost more?)
+- space heaters versus central heating, what a warm room really costs
+- "Blue Monday", a January date invented for a travel advertising campaign
+- gift cards nobody spends after the holidays, and who keeps the money
+- holiday returns and restocking fees in January
+- ski passes and season passes, how resorts sell winter in advance
+- winter tyres and snow-day "storm surge" prices for bread, milk and shovels
+- hot chocolate, coffee and the price of a warm drink in the cold
+- the first credit card bill after the holidays
+Never a New Year resolution or gym topic (already done)."""
+
+
 def write_duo(cfg: Config, past_topics: list[str], forced_topic: str | None = None,
               past_titles: list[str] | None = None) -> dict:
     from .formats import too_similar
@@ -321,7 +339,9 @@ def write_duo(cfg: Config, past_topics: list[str], forced_topic: str | None = No
     models = [model] + [m for m in FALLBACK_MODELS.get(cfg.llm_provider, []) if m != model]
     history = "\n".join(f"- {t}" for t in past_topics[-90:]) or "- (none yet)"
     done = {t.strip().lower() for t in past_topics}
-    seed = None if forced_topic else next((sd for sd in SEEDS if sd[0].lower() not in done), None)
+    from . import winter_fx
+    winter = winter_fx.active() and not forced_topic
+    seed = None if forced_topic or winter else next((sd for sd in SEEDS if sd[0].lower() not in done), None)
     year = (re.findall(r"\b1[6-9]\d\d\b", seed[1]) or [None])[0] if seed else None
     if forced_topic:
         topic_line = f"The topic of this episode is: {forced_topic}"
@@ -330,6 +350,9 @@ def write_duo(cfg: Config, past_topics: list[str], forced_topic: str | None = No
                       f"story on (use them; add no numbers beyond them unless you are certain): "
                       f"{seed[1]}")
         print(f"   topic seed: {seed[0]}")
+    elif winter:
+        topic_line = WINTER_TOPIC
+        print("   ❄ winter season: a winter topic")
     else:
         topic_line = ("Choose the topic yourself: one everyday money trick or habit that "
                       "millions of people meet every week and that has a real origin story.\n"

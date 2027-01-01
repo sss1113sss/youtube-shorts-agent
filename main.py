@@ -42,6 +42,10 @@ def slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:50] or "short"
 
 
+WINTER_LOOK = ("Winter: snow on the ground and snowflakes in the air outdoors, snow behind the windows "
+               "indoors, other people in warm coats, scarves and hats, frosty breath, cold blue winter light")
+
+
 def make_short(cfg: Config, script: dict, upload: bool, style: str, category: str,
                extra: dict | None = None) -> dict:
     """Voice + visuals + montage (+ upload) for a ready script."""
@@ -52,6 +56,12 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
     workdir = (Path(os.environ["RESUME_DIR"]) if os.getenv("RESUME_DIR")  # finish a stopped run
                else cfg.output_dir / f"{stamp}-{slugify(script['topic'])}")
     workdir.mkdir(parents=True, exist_ok=True)
+    from shorts_agent import winter_fx
+    winter = winter_fx.active()
+    if winter:                           # January 2027: every picture in winter (season.json)
+        for sc in script.get("scenes", []):
+            if sc.get("image") and "winter" not in sc["image"].lower():
+                sc["image"] = sc["image"].rstrip(". ") + (". " + WINTER_LOOK)
     (workdir / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False))
 
     # 2. Voice for every scene (one voice for the whole video)
@@ -216,6 +226,11 @@ def make_short(cfg: Config, script: dict, upload: bool, style: str, category: st
                 sfx = sfx_mod.track(t0, events, workdir / "sfx.wav")
     assemble(cfg, workdir, clips, wavs, ass, final, badge=not (dialogue or narrated), sfx=sfx,
              duo=script.get("kind") == "duo")
+    if winter:                           # falling snow, frosty edge, colder colours
+        winter_file = workdir / "final_winter.mp4"
+        if winter_fx.apply(str(final), str(winter_file)) == str(winter_file):
+            final.rename(workdir / "final_plain.mp4")
+            winter_file.rename(final)          # final.mp4 stays the file that is uploaded
     print(f"   ✓ {final}  ({t0:.1f} s)")
 
     record = {"topic": script["topic"], "title": script["title"],
