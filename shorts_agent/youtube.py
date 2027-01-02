@@ -62,6 +62,9 @@ def upload(cfg: Config, video: Path, script: dict) -> str:
             "containsSyntheticMedia": cfg.contains_synthetic_media,
         },
     }
+    if script.get("publish_at"):  # YouTube opens the video itself at this time (UTC)
+        body["status"]["privacyStatus"] = "private"
+        body["status"]["publishAt"] = script["publish_at"]
     request = yt.videos().insert(
         part="snippet,status", body=body,
         media_body=MediaFileUpload(str(video), mimetype="video/mp4", chunksize=8 << 20, resumable=True))
