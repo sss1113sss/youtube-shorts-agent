@@ -322,7 +322,6 @@ Examples of the KIND of topic (pick a fresh one, check the list of earlier topic
 - January sales and "white sales" (the first one is credited to a Philadelphia store in the 1870s)
 - heating bills and thermostat myths (does turning the heat off and on cost more?)
 - space heaters versus central heating, what a warm room really costs
-- "Blue Monday", a January date invented for a travel advertising campaign
 - gift cards nobody spends after the holidays, and who keeps the money
 - holiday returns and restocking fees in January
 - ski passes and season passes, how resorts sell winter in advance
