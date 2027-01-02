@@ -28,6 +28,13 @@ def load_history(cfg: Config) -> list[dict]:
     return []
 
 
+def reserved_topics(cfg: Config) -> list[str]:
+    """Topics of the films made by hand (3D) and published outside this workflow:
+    they are not in the history, so without this list an episode could repeat them."""
+    f = cfg.history_file.parent / "reserved_topics.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
+
+
 def save_history(cfg: Config, history: list[dict]):
     cfg.history_file.parent.mkdir(parents=True, exist_ok=True)
     cfg.history_file.write_text(json.dumps(history, indent=2, ensure_ascii=False))
@@ -315,7 +322,7 @@ def regular_script(cfg: Config, history: list[dict], topic: str | None, kind: st
     if os.getenv("VIDEO_FORMAT", "duo") == "duo":
         from shorts_agent.duo import write_duo
         print("✍  Writing an Ollie & Buddy episode with AI… (2 a week, ~2 minutes)")
-        script = write_duo(cfg, [h["topic"] for h in history], topic,
+        script = write_duo(cfg, [h["topic"] for h in history] + reserved_topics(cfg), topic,
                            past_titles=[h.get("title", "") for h in history])
         return script, "cartoon", "27", {"rubric": "duo"}
     if os.getenv("VIDEO_FORMAT", "duo") == "v2":
